@@ -27,6 +27,10 @@ class GenerateStoryQrCodeAction
     {
         $this->ensureAutoloaded();
 
+        if (! class_exists(ImageRenderer::class) || ! class_exists(Writer::class)) {
+            throw new DomainException("Gagal meng-generate QR Code untuk cerita [{$slug}]: Paket composer bacon/bacon-qr-code belum terpasang di server. Jalankan 'composer install --no-dev' di terminal server.");
+        }
+
         try {
             $renderer = new ImageRenderer(
                 new RendererStyle(360, 2),
