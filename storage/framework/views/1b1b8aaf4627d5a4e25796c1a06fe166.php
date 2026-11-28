@@ -3,6 +3,7 @@
 $__newAttributes = [];
 $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'tracks' => null,
+    'allowLibraryManage' => true,
     'initialTrackId' => null,
     'initialAudioUrl' => null,
     'initialAudioTitle' => '',
@@ -25,6 +26,7 @@ unset($__newAttributes);
 
 foreach (array_filter(([
     'tracks' => null,
+    'allowLibraryManage' => true,
     'initialTrackId' => null,
     'initialAudioUrl' => null,
     'initialAudioTitle' => '',
@@ -55,7 +57,7 @@ unset($__defined_vars, $__key, $__value); ?>
     ];
 ?>
 
-<?php if (! $__env->hasRenderedOnce('9503cb55-f5d6-4b6d-b677-88062d25c525')): $__env->markAsRenderedOnce('9503cb55-f5d6-4b6d-b677-88062d25c525'); ?>
+<?php if (! $__env->hasRenderedOnce('fa1a6baa-8449-4b04-aa1e-2bbbb30351f0')): $__env->markAsRenderedOnce('fa1a6baa-8449-4b04-aa1e-2bbbb30351f0'); ?>
 <script>
     window.majaAudioTrimmer = function (config) {
         return {
@@ -295,14 +297,16 @@ unset($__defined_vars, $__key, $__value); ?>
                 <span class="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold block">Pustaka Musik Reusable</span>
                 <p class="text-xs text-neutral-300">Pilih lagu yang sudah tersimpan agar tidak perlu upload ulang</p>
             </div>
-            <a
-                href="<?php echo e(route('admin.tracks.index')); ?>"
-                target="_blank"
-                class="px-3 py-1.5 rounded-xl bg-night-surface hover:bg-white/10 text-neutral-300 border border-border-subtle font-mono text-[11px] transition inline-flex items-center gap-1.5 shrink-0"
-            >
-                <i class="fa-solid fa-music text-[10px] text-accent"></i>
-                <span>Kelola Pustaka</span>
-            </a>
+            <?php if($allowLibraryManage): ?>
+                <a
+                    href="<?php echo e(route('admin.tracks.index')); ?>"
+                    target="_blank"
+                    class="px-3 py-1.5 rounded-xl bg-night-surface hover:bg-white/10 text-neutral-300 border border-border-subtle font-mono text-[11px] transition inline-flex items-center gap-1.5 shrink-0"
+                >
+                    <i class="fa-solid fa-music text-[10px] text-accent"></i>
+                    <span>Kelola Pustaka</span>
+                </a>
+            <?php endif; ?>
         </div>
 
         <div x-show="tracks.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -321,15 +325,17 @@ unset($__defined_vars, $__key, $__value); ?>
                         </div>
                         <p class="text-[10px] font-mono text-neutral-400 truncate mt-0.5" x-text="(track.artist || 'Maja Library') + ' • ' + track.category"></p>
                     </div>
-                    <button
-                        type="button"
-                        @click.stop="deleteLibraryTrack(track)"
-                        :disabled="deletingTrackId === track.id"
-                        title="Hapus dari pustaka musik"
-                        class="w-6 h-6 rounded-lg bg-night-bg hover:bg-rose-950 text-neutral-400 hover:text-rose-300 border border-border-subtle flex items-center justify-center text-[10px] shrink-0 cursor-pointer disabled:opacity-50 transition"
-                    >
-                        <i class="fa-solid" :class="deletingTrackId === track.id ? 'fa-spinner fa-spin' : 'fa-xmark'"></i>
-                    </button>
+                    <?php if($allowLibraryManage): ?>
+                        <button
+                            type="button"
+                            @click.stop="deleteLibraryTrack(track)"
+                            :disabled="deletingTrackId === track.id"
+                            title="Hapus dari pustaka musik"
+                            class="w-6 h-6 rounded-lg bg-night-bg hover:bg-rose-950 text-neutral-400 hover:text-rose-300 border border-border-subtle flex items-center justify-center text-[10px] shrink-0 cursor-pointer disabled:opacity-50 transition"
+                        >
+                            <i class="fa-solid" :class="deletingTrackId === track.id ? 'fa-spinner fa-spin' : 'fa-xmark'"></i>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </template>
         </div>
@@ -356,22 +362,24 @@ unset($__defined_vars, $__key, $__value); ?>
                 >
             </div>
 
-            <label
-                x-show="hasUploadedFile"
-                x-cloak
-                class="flex items-center gap-2 p-2.5 rounded-xl bg-night-bg border border-primary/40 cursor-pointer"
-            >
-                <input
-                    type="checkbox"
-                    name="save_to_track_library"
-                    value="1"
-                    x-model="saveToLibrary"
-                    class="rounded border-border-muted bg-night-surface text-primary focus:ring-primary"
+            <?php if($allowLibraryManage): ?>
+                <label
+                    x-show="hasUploadedFile"
+                    x-cloak
+                    class="flex items-center gap-2 p-2.5 rounded-xl bg-night-bg border border-primary/40 cursor-pointer"
                 >
-                <span class="text-[11px] font-mono text-cream">
-                    Simpan lagu ini ke <strong>Pustaka Musik</strong> (reusable untuk pesanan lain)
-                </span>
-            </label>
+                    <input
+                        type="checkbox"
+                        name="save_to_track_library"
+                        value="1"
+                        x-model="saveToLibrary"
+                        class="rounded border-border-muted bg-night-surface text-primary focus:ring-primary"
+                    >
+                    <span class="text-[11px] font-mono text-cream">
+                        Simpan lagu ini ke <strong>Pustaka Musik</strong> (reusable untuk pesanan lain)
+                    </span>
+                </label>
+            <?php endif; ?>
         </div>
 
         <div>

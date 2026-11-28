@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\DigitalStory\Controllers;
 
 use App\Domains\DigitalStory\Actions\SubmitStoryRsvpAction;
+use App\Domains\DigitalStory\Enums\StoryStatus;
 use App\Domains\DigitalStory\Enums\StoryTemplateKey;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
@@ -28,6 +29,14 @@ class PublicStoryController extends Controller
         $story = DigitalStory::where('slug', $slug)
             ->with(['occasion', 'media', 'rsvps' => fn ($q) => $q->latest()->limit(50)])
             ->firstOrFail();
+
+        // Block public access while story is still in DRAFT awaiting admin validation & publish
+        if ($story->status === StoryStatus::DRAFT && ! auth()->check()) {
+            return response()
+                ->view('digital-story.pending-review', [
+                    'story' => $story,
+                ], 423);
+        }
 
         // Graceful expiration view if time has expired
         if ($story->is_expired) {

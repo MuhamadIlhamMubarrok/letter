@@ -35,6 +35,9 @@ class DigitalStory extends Model
         'fulfillment_status',
         'template_key',
         'slug',
+        'intake_token',
+        'intake_submitted_at',
+        'intake_unlocked',
         'story_type',
         'occasion_id',
         'duration_plan',
@@ -51,6 +54,7 @@ class DigitalStory extends Model
         'qr_code_path',
         'views_count',
         'expired_at',
+        'published_at',
         'notes',
         'metadata',
     ];
@@ -67,6 +71,9 @@ class DigitalStory extends Model
         'theme' => StoryTemplateTheme::class,
         'event_date' => 'datetime',
         'expired_at' => 'datetime',
+        'published_at' => 'datetime',
+        'intake_submitted_at' => 'datetime',
+        'intake_unlocked' => 'boolean',
         'metadata' => 'array',
         'views_count' => 'integer',
     ];
@@ -189,6 +196,61 @@ class DigitalStory extends Model
     public function getPublicUrlAttribute(): string
     {
         return route('story.public.show', ['slug' => $this->slug]);
+    }
+
+    /**
+     * Get the unique customer self-service intake form URL.
+     */
+    public function getIntakeUrlAttribute(): ?string
+    {
+        if (! $this->intake_token) {
+            return null;
+        }
+
+        return route('story.intake.show', ['token' => $this->intake_token]);
+    }
+
+    /**
+     * Determine whether the customer intake link can currently accept submissions.
+     */
+    public function canAcceptIntakeSubmission(): bool
+    {
+        if (! $this->intake_token || $this->status === StoryStatus::EXPIRED || $this->status === StoryStatus::ARCHIVED) {
+            return false;
+        }
+
+        if ($this->status === StoryStatus::ACTIVE && ! $this->intake_unlocked) {
+            return false;
+        }
+
+        return $this->intake_submitted_at === null || $this->intake_unlocked;
+    }
+
+    /**
+     * Get direct WhatsApp message URL containing the customer intake link.
+     */
+    public function getIntakeWhatsAppUrl(): ?string
+    {
+        if (! $this->intake_url) {
+            return null;
+        }
+
+        $typeLabel = $this->story_type->label();
+        $orderCode = $this->order_code ? " (*{$this->order_code}*)" : '';
+        $text = urlencode(
+            "Halo Kak! 🌸 Terima kasih telah memesan di Maja Flower{$orderCode}.\n\n"
+            . "Silakan isi data {$typeLabel} Kakak secara mandiri melalui link khusus berikut:\n"
+            . "👉 {$this->intake_url}\n\n"
+            . "Kakak bisa langsung memilih desain, menulis pesan, mengunggah hingga 12 foto, serta memilih/mengunggah lagu latar favorit.\n\n"
+            . "Setelah dikirim, tim kami akan cek terlebih dahulu sebelum dipublish. Terima kasih! ✨"
+        );
+
+        $phone = $this->clean_customer_phone;
+        if ($phone) {
+            return "https://wa.me/{$phone}?text={$text}";
+        }
+
+        return "https://wa.me/?text={$text}";
     }
 
     /**

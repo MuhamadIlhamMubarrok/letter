@@ -1257,4 +1257,97 @@ class DigitalStoryTest extends TestCase
         $user->refresh();
         $this->assertStringStartsWith('$argon2id$', (string) $user->password);
     }
+
+    /**
+     * Test complete self-service customer intake link lifecycle:
+     * create link -> customer fills form -> draft blocks public view -> admin validates & publishes -> duration starts at publish.
+     */
+    public function test_customer_self_service_intake_and_admin_publish_lifecycle(): void
+    {
+        $admin = User::factory()->create();
+        $wisuda = StoryOccasion::where('slug', 'wisuda-kelulusan')->firstOrFail();
+        $track = StoryTrack::firstOrFail();
+
+        // 1. Admin creates unique self-service intake link for love_letter (1 month plan)
+        $intakeRes = $this->actingAs($admin)->postJson(route('admin.digital-stories.intake.create'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'order_code' => 'MF-INTAKE-001',
+            'customer_phone' => '08123456789',
+        ]);
+
+        $intakeRes->assertStatus(201)->assertJsonPath('success', true);
+        $storyId = (int) $intakeRes->json('story_id');
+        $story = DigitalStory::findOrFail($storyId);
+
+        $this->assertEquals(StoryStatus::DRAFT, $story->status);
+        $this->assertNull($story->expired_at);
+        $this->assertNotNull($story->intake_token);
+
+        // 2. Guest opens self-service intake form and sees guided interactive sections
+        \Illuminate\Support\Facades\Auth::logout();
+        $formPage = $this->get(route('story.intake.show', ['token' => $story->intake_token]));
+        $formPage->assertStatus(200);
+        $formPage->assertSee('Pengisian Data', false);
+        $formPage->assertSee('Apa fungsi bagian ini?', false);
+        $formPage->assertDontSee('Kelola Pustaka', false);
+
+        // 3. Customer submits form (including parameter tampering attempt on duration_plan/status)
+        $photo1 = UploadedFile::fake()->image('grad1.jpg', 600, 600);
+        $photo2 = UploadedFile::fake()->image('grad2.jpg', 600, 600);
+
+        $submitRes = $this->post(route('story.intake.store', ['token' => $story->intake_token]), [
+            'template_key' => StoryTemplateKey::VINTAGE_ENVELOPE->value,
+            'occasion_id' => $wisuda->id,
+            'title' => 'Selamat Wisuda Nadia!',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Nadia',
+            'message' => 'Selamat atas gelar sarjananya, bangga sekali!',
+            'event_date' => '2026-11-28',
+            'selected_track_id' => $track->id,
+            'photos' => [$photo1, $photo2],
+            'photo_captions' => ['Sidang Skripsi', 'Foto Wisuda'],
+            // Tampering attempts must be ignored
+            'duration_plan' => StoryDurationPlan::LIFETIME->value,
+            'status' => StoryStatus::ACTIVE->value,
+        ]);
+
+        $submitRes->assertRedirect(route('story.intake.submitted', ['token' => $story->intake_token]));
+
+        $story->refresh();
+        $story->load('media');
+        $this->assertEquals(StoryStatus::DRAFT, $story->status);
+        $this->assertEquals(StoryDurationPlan::ONE_MONTH, $story->duration_plan);
+        $this->assertNull($story->expired_at);
+        $this->assertNotNull($story->intake_submitted_at);
+        $this->assertEquals($track->id, $story->story_track_id);
+        $this->assertCount(2, $story->media);
+
+        // 4. Draft is blocked publicly (423) and intake link is locked after submission
+        $this->get(route('story.public.show', ['slug' => $story->slug]))->assertStatus(423);
+        $this->get(route('story.intake.show', ['token' => $story->intake_token]))
+            ->assertStatus(200)
+            ->assertSee('Data Anda Berhasil Dikirim!');
+
+        // 5. Logged-in admin can preview draft and publish it; duration starts at publish
+        Carbon::setTestNow(Carbon::parse('2026-11-28 20:00:00'));
+        $this->actingAs($admin)->get(route('story.public.show', ['slug' => $story->slug]))->assertStatus(200);
+
+        $publishRes = $this->actingAs($admin)->post(route('admin.digital-stories.publish', $story));
+        $publishRes->assertRedirect();
+
+        $story->refresh();
+        $this->assertEquals(StoryStatus::ACTIVE, $story->status);
+        $this->assertEquals(StoryFulfillmentStatus::READY_TO_PRINT, $story->fulfillment_status);
+        $this->assertNotNull($story->published_at);
+        $this->assertEquals('2026-12-28 23:59:59', $story->expired_at?->format('Y-m-d H:i:s'));
+
+        // 6. Now public viewer works for guests too
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->get(route('story.public.show', ['slug' => $story->slug]))
+            ->assertStatus(200)
+            ->assertSee('Selamat Wisuda Nadia!');
+
+        Carbon::setTestNow();
+    }
 }

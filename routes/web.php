@@ -5,6 +5,7 @@ use App\Domains\Auth\Controllers\PasswordController;
 use App\Domains\DigitalStory\Controllers\AdminOccasionController;
 use App\Domains\DigitalStory\Controllers\AdminStoryController;
 use App\Domains\DigitalStory\Controllers\AdminTrackController;
+use App\Domains\DigitalStory\Controllers\CustomerIntakeController;
 use App\Domains\DigitalStory\Controllers\PublicStoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,15 @@ Route::get('/', function () {
 */
 Route::get('/s/{slug}', [PublicStoryController::class, 'show'])->name('story.public.show');
 Route::post('/s/{slug}/rsvp', [PublicStoryController::class, 'rsvp'])->middleware('throttle:15,1')->name('story.public.rsvp');
+
+/*
+|--------------------------------------------------------------------------
+| Customer Self-Service Intake Form (Unique Token per Order)
+|--------------------------------------------------------------------------
+*/
+Route::get('/isi-data/{token}', [CustomerIntakeController::class, 'show'])->name('story.intake.show');
+Route::post('/isi-data/{token}', [CustomerIntakeController::class, 'store'])->middleware('throttle:20,1')->name('story.intake.store');
+Route::get('/isi-data/{token}/selesai', [CustomerIntakeController::class, 'submitted'])->name('story.intake.submitted');
 
 /*
 |--------------------------------------------------------------------------
@@ -89,5 +99,8 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/digital-stories/{digitalStory}/print', [AdminStoryController::class, 'printCard'])->name('digital-stories.print');
     Route::post('/digital-stories/{digitalStory}/extend', [AdminStoryController::class, 'extendDuration'])->name('digital-stories.extend');
     Route::patch('/digital-stories/{digitalStory}/fulfillment', [AdminStoryController::class, 'updateFulfillmentStatus'])->name('digital-stories.fulfillment');
+    Route::post('/digital-stories/intake-link', [AdminStoryController::class, 'createIntake'])->name('digital-stories.intake.create');
+    Route::post('/digital-stories/{digitalStory}/publish', [AdminStoryController::class, 'publish'])->name('digital-stories.publish');
+    Route::post('/digital-stories/{digitalStory}/reopen-intake', [AdminStoryController::class, 'reopenIntake'])->name('digital-stories.intake.reopen');
     Route::resource('digital-stories', AdminStoryController::class);
 });

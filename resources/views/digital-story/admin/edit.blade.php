@@ -63,6 +63,66 @@
             </div>
         </div>
 
+        @if($story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT || $story->intake_token)
+            <div class="rounded-2xl border {{ $story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT ? 'border-amber-500/40 bg-amber-950/20' : 'border-border-subtle bg-night-surface' }} p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase {{ $story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-primary/30 text-accent border border-primary/40' }}">
+                            {{ $story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT ? 'Draft / Menunggu Validasi' : 'Sudah Aktif (Live)' }}
+                        </span>
+                        @if($story->intake_submitted_at)
+                            <span class="font-mono text-[11px] text-emerald-300">
+                                ✓ Customer mengirim data pada {{ $story->intake_submitted_at->translatedFormat('d M Y, H:i') }}
+                            </span>
+                        @elseif($story->intake_token)
+                            <span class="font-mono text-[11px] text-amber-300">
+                                ⏳ Customer belum mengisi link form
+                            </span>
+                        @endif
+                    </div>
+                    @if($story->intake_url)
+                        <p class="font-mono text-[11px] text-neutral-300 break-all">
+                            Link Form Customer: <a href="{{ $story->intake_url }}" target="_blank" class="text-accent hover:underline">{{ $story->intake_url }}</a>
+                        </p>
+                    @endif
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    @if($story->intake_url)
+                        <button
+                            type="button"
+                            onclick="window.majaCopyToClipboard('{{ $story->intake_url }}', () => alert('Link Form Customer tersalin!'))"
+                            class="px-3 py-2 rounded-xl bg-night-bg hover:bg-white/10 text-neutral-200 border border-border-subtle font-mono text-xs font-semibold cursor-pointer"
+                        >
+                            <i class="fa-solid fa-copy mr-1"></i> Salin Link Form
+                        </button>
+                    @endif
+
+                    @if($story->intake_submitted_at && ! $story->intake_unlocked)
+                        <form action="{{ route('admin.digital-stories.intake.reopen', $story) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" class="px-3 py-2 rounded-xl bg-night-bg hover:bg-white/10 text-amber-300 border border-amber-700/60 font-mono text-xs font-semibold cursor-pointer">
+                                <i class="fa-solid fa-unlock mr-1"></i> Buka Revisi Customer
+                            </button>
+                        </form>
+                    @endif
+
+                    @if($story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT)
+                        <form action="{{ route('admin.digital-stories.publish', $story) }}" method="POST" class="inline">
+                            @csrf
+                            <button
+                                type="submit"
+                                onclick="return confirm('Publish pesanan ini sekarang? Pastikan perubahan form di bawah sudah disimpan jika ada editan.')"
+                                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs font-bold shadow-lg cursor-pointer"
+                            >
+                                <i class="fa-solid fa-rocket mr-1"></i> Validasi &amp; Publish Sekarang
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         <form
             action="{{ route('admin.digital-stories.update', $story) }}"
             method="POST"

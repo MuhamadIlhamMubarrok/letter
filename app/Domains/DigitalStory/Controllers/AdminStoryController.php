@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\DigitalStory\Controllers;
 
+use App\Domains\DigitalStory\Actions\CreateCustomerIntakeLinkAction;
 use App\Domains\DigitalStory\Actions\CreateStoryAction;
 use App\Domains\DigitalStory\Actions\DeleteStoryAction;
 use App\Domains\DigitalStory\Actions\ExtendStoryDurationAction;
+use App\Domains\DigitalStory\Actions\PublishStoryAction;
+use App\Domains\DigitalStory\Actions\ReopenCustomerIntakeAction;
 use App\Domains\DigitalStory\Actions\SaveGuestListAction;
 use App\Domains\DigitalStory\Actions\UpdateFulfillmentStatusAction;
 use App\Domains\DigitalStory\Actions\UpdateStoryAction;
@@ -20,6 +23,7 @@ use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryOccasion;
 use App\Domains\DigitalStory\Models\StoryTrack;
+use App\Domains\DigitalStory\Requests\CreateIntakeLinkRequest;
 use App\Domains\DigitalStory\Requests\ExtendStoryDurationRequest;
 use App\Domains\DigitalStory\Requests\SaveGuestListRequest;
 use App\Domains\DigitalStory\Requests\StoreDigitalStoryRequest;
@@ -27,6 +31,7 @@ use App\Domains\DigitalStory\Requests\UpdateDigitalStoryRequest;
 use App\Domains\DigitalStory\Requests\UpdateFulfillmentStatusRequest;
 use App\Domains\DigitalStory\Templates\StoryTemplateRegistry;
 use App\Http\Controllers\Controller;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,6 +92,7 @@ class AdminStoryController extends Controller
             'wedding_count' => DigitalStory::where('story_type', StoryType::WEDDING_INVITATION)->count(),
             'total_views' => DigitalStory::sum('views_count'),
             'active_stories' => DigitalStory::active()->count(),
+            'draft_count' => DigitalStory::where('status', StoryStatus::DRAFT)->count(),
         ];
 
         return view('digital-story.admin.index', [
@@ -129,6 +135,52 @@ class AdminStoryController extends Controller
             'occasionDateModes' => OccasionDateMode::cases(),
             'tracks' => StoryTrack::ordered()->get(),
         ]);
+    }
+
+    /**
+     * Create a unique self-service intake link slot for a customer.
+     */
+    public function createIntake(
+        CreateIntakeLinkRequest $request,
+        CreateCustomerIntakeLinkAction $action
+    ): JsonResponse|RedirectResponse {
+        $story = $action->execute($request->validated());
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Link form khusus customer berhasil dibuat.',
+                'intake_url' => $story->intake_url,
+                'wa_url' => $story->getIntakeWhatsAppUrl(),
+                'story_id' => $story->id,
+            ], 201);
+        }
+
+        return redirect()->route('admin.digital-stories.index')->with('success', "Link form customer berhasil dibuat: {$story->intake_url}");
+    }
+
+    /**
+     * Validate and publish a customer-submitted draft, starting its active duration now.
+     */
+    public function publish(DigitalStory $digitalStory, PublishStoryAction $action): RedirectResponse
+    {
+        try {
+            $published = $action->execute($digitalStory);
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', "Pesanan [{$published->title}] berhasil divalidasi & dipublish! Masa aktif mulai berjalan sekarang.");
+    }
+
+    /**
+     * Reopen a customer self-service intake link for data revision.
+     */
+    public function reopenIntake(DigitalStory $digitalStory, ReopenCustomerIntakeAction $action): RedirectResponse
+    {
+        $reopened = $action->execute($digitalStory);
+
+        return redirect()->back()->with('success', "Link form customer untuk [{$reopened->title}] dibuka kembali untuk revisi.");
     }
 
     /**

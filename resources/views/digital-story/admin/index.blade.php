@@ -93,6 +93,61 @@
             deleteStoryTitle: '',
             deleteStoryCode: '',
             deleteActionUrl: '',
+
+            // Customer Self-Service Intake Link Modal
+            intakeModalOpen: false,
+            intakeSubmitting: false,
+            intakeError: '',
+            intakeResultUrl: '',
+            intakeResultWaUrl: '',
+            intakeForm: {
+                story_type: 'love_letter',
+                duration_plan: '1_month',
+                order_code: '',
+                customer_phone: '',
+                notes: '',
+            },
+            openIntakeModal() {
+                this.intakeError = '';
+                this.intakeResultUrl = '';
+                this.intakeResultWaUrl = '';
+                this.intakeForm = {
+                    story_type: 'love_letter',
+                    duration_plan: '1_month',
+                    order_code: '',
+                    customer_phone: '',
+                    notes: '',
+                };
+                this.intakeModalOpen = true;
+            },
+            async submitIntakeModal() {
+                this.intakeSubmitting = true;
+                this.intakeError = '';
+                try {
+                    const tokenMeta = document.querySelector('meta[name=csrf-token]');
+                    const res = await fetch('{{ route('admin.digital-stories.intake.create') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': tokenMeta ? tokenMeta.getAttribute('content') : '',
+                        },
+                        body: JSON.stringify(this.intakeForm),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        this.intakeError = data.message || 'Gagal membuat link form customer.';
+                        return;
+                    }
+                    this.intakeResultUrl = data.intake_url;
+                    this.intakeResultWaUrl = data.wa_url;
+                    this.showToast(data.message);
+                } catch (e) {
+                    this.intakeError = 'Gangguan koneksi saat membuat link form.';
+                } finally {
+                    this.intakeSubmitting = false;
+                }
+            },
             openDeleteModal(id, title, code, url) {
                 this.deleteStoryId = id;
                 this.deleteStoryTitle = title;
@@ -150,10 +205,18 @@
                     </p>
                 </div>
                 <!-- Quick CTAs -->
-                <div class="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
+                    <button
+                        type="button"
+                        @click="openIntakeModal()"
+                        class="touch-target flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer"
+                    >
+                        <i class="fa-solid fa-link text-amber-300"></i>
+                        <span>Buat Link Form Customer</span>
+                    </button>
                     <a href="{{ route('admin.digital-stories.create') }}" class="touch-target flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-cream font-semibold text-xs sm:text-sm shadow-lg shadow-primary/40 transition active:scale-95">
                         <i class="fa-solid fa-plus"></i>
-                        <span>Input Pesanan Baru</span>
+                        <span>Input Manual</span>
                     </a>
                     <a href="{{ route('admin.digital-stories.templates') }}" class="touch-target inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-night-bg hover:bg-white/10 text-cream font-semibold text-xs sm:text-sm border border-border-subtle transition active:scale-95">
                         <i class="fa-solid fa-palette text-accent"></i>
@@ -423,11 +486,15 @@
                                     <span>•</span>
                                     <span>Untuk: <strong class="text-neutral-300">{{ $story->recipient_name }}</strong></span>
                                 </div>
-                                <div class="mt-1 flex items-center gap-2">
+                                <div class="mt-1 flex items-center gap-2 flex-wrap">
                                     <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-night-bg border border-border-subtle text-accent">
                                         {{ $story->story_type->label() }}
                                     </span>
-                                    @if($story->is_expired)
+                                    @if($story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT)
+                                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/60 font-semibold">
+                                            {{ $story->intake_submitted_at ? 'Menunggu Validasi & Publish' : 'Menunggu Isi Customer' }}
+                                        </span>
+                                    @elseif($story->is_expired)
                                         <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-800/60 font-semibold">
                                             Kadaluarsa
                                         </span>
@@ -489,6 +556,32 @@
                             <!-- Column 6: Studio Actions -->
                             <td class="py-3.5 px-4 text-right">
                                 <div class="flex items-center justify-end gap-1.5">
+                                    @if($story->intake_url && $story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT)
+                                        <button
+                                            type="button"
+                                            data-url="{{ $story->intake_url }}"
+                                            @click="copyToClipboard($event.currentTarget.dataset.url, 'Link Form Customer')"
+                                            class="p-2 rounded-lg bg-amber-950/70 hover:bg-amber-900 text-amber-300 border border-amber-700/60 transition text-xs cursor-pointer"
+                                            title="Salin Link Form Self-Service Customer"
+                                        >
+                                            <i class="fa-solid fa-file-pen"></i>
+                                        </button>
+                                    @endif
+
+                                    @if($story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT && ($story->intake_submitted_at || ! str_starts_with($story->slug, 'draft-')))
+                                        <form action="{{ route('admin.digital-stories.publish', $story) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button
+                                                type="submit"
+                                                onclick="return confirm('Publish pesanan ini sekarang? Masa aktif akan mulai berjalan.')"
+                                                class="px-2.5 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-600/70 transition text-xs font-mono font-bold cursor-pointer"
+                                                title="Validasi & Publish Sekarang"
+                                            >
+                                                <i class="fa-solid fa-rocket mr-1"></i>Publish
+                                            </button>
+                                        </form>
+                                    @endif
+
                                     @if($story->story_type === \App\Domains\DigitalStory\Enums\StoryType::WEDDING_INVITATION)
                                         <!-- Generator Undangan Personal / Tamu (Khusus Wedding) -->
                                         <button
@@ -629,9 +722,15 @@
                         </span>
                     </div>
 
-                    <div class="text-[11px] text-neutral-400 flex items-center justify-between">
+                    <div class="text-[11px] text-neutral-400 flex items-center justify-between gap-2 flex-wrap">
                         <span>Untuk: <strong class="text-neutral-200">{{ $story->recipient_name }}</strong></span>
-                        <span class="font-mono text-[10px]">{{ $story->template_key ? $story->template_key->title() : 'Template' }}</span>
+                        @if($story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT)
+                            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/60 font-semibold">
+                                {{ $story->intake_submitted_at ? 'Menunggu Publish' : 'Menunggu Customer' }}
+                            </span>
+                        @else
+                            <span class="font-mono text-[10px]">{{ $story->template_key ? $story->template_key->title() : 'Template' }}</span>
+                        @endif
                     </div>
 
                     <!-- Fulfillment update & actions -->
@@ -661,6 +760,20 @@
                             >
                                 <i class="fa-brands fa-whatsapp text-emerald-400"></i>
                             </a>
+                        @endif
+
+                        @if($story->status === \App\Domains\DigitalStory\Enums\StoryStatus::DRAFT && ($story->intake_submitted_at || ! str_starts_with($story->slug, 'draft-')))
+                            <form action="{{ route('admin.digital-stories.publish', $story) }}" method="POST" class="inline">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    onclick="return confirm('Publish pesanan ini sekarang?')"
+                                    class="p-2 rounded-lg bg-emerald-950/80 text-emerald-300 border border-emerald-600/70 text-xs cursor-pointer"
+                                    title="Validasi & Publish"
+                                >
+                                    <i class="fa-solid fa-rocket"></i>
+                                </button>
+                            </form>
                         @endif
 
                         @if($story->story_type === \App\Domains\DigitalStory\Enums\StoryType::WEDDING_INVITATION)
@@ -1060,6 +1173,119 @@
                         <span x-text="deleteSubmitting ? 'Menghapus...' : 'Ya, Hapus Pesanan'">Ya, Hapus Pesanan</span>
                     </button>
                 </form>
+            </div>
+        </div>
+
+        <!-- 9. CREATE CUSTOMER SELF-SERVICE INTAKE LINK MODAL -->
+        <div
+            x-show="intakeModalOpen"
+            x-cloak
+            @keydown.escape.window="intakeModalOpen = false"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+        >
+            <div
+                @click.away="intakeModalOpen = false"
+                class="w-full max-w-md bg-night-surface border border-border-subtle rounded-2xl p-6 shadow-2xl space-y-4"
+            >
+                <div class="flex items-center justify-between pb-3 border-b border-border-subtle">
+                    <div>
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold block">Self-Service Customer</span>
+                        <h3 class="font-heading font-bold text-cream text-lg">Buat Link Form Customer</h3>
+                    </div>
+                    <button type="button" @click="intakeModalOpen = false" class="text-neutral-400 hover:text-cream p-1 cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <template x-if="!intakeResultUrl">
+                    <div class="space-y-3.5">
+                        <div x-show="intakeError" class="p-3 rounded-xl bg-rose-950/70 border border-rose-700/60 text-rose-200 text-xs font-mono" x-text="intakeError"></div>
+
+                        <div>
+                            <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Kategori Produk *</label>
+                            <select x-model="intakeForm.story_type" class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream focus:outline-none focus:border-primary cursor-pointer">
+                                @foreach($storyTypes as $type)
+                                    <option value="{{ $type->value }}">{{ $type->icon() }} {{ $type->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Paket Masa Aktif (Dihitung saat Publish) *</label>
+                            <select x-model="intakeForm.duration_plan" class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream focus:outline-none focus:border-primary cursor-pointer">
+                                @foreach($durationPlans as $plan)
+                                    <option value="{{ $plan->value }}">{{ $plan->label() }} ({{ $plan->priceFormatted() }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Kode Pesanan</label>
+                                <input type="text" x-model="intakeForm.order_code" placeholder="MF-202611-001" class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream font-mono">
+                            </div>
+                            <div>
+                                <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">No. WA Customer</label>
+                                <input type="text" x-model="intakeForm.customer_phone" placeholder="08123456789" class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream font-mono">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Catatan Internal Florist</label>
+                            <input type="text" x-model="intakeForm.notes" placeholder="Catatan buket / deadline..." class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream">
+                        </div>
+
+                        <div class="pt-3 border-t border-border-subtle flex justify-end gap-2">
+                            <button type="button" @click="intakeModalOpen = false" class="px-4 py-2 rounded-xl bg-night-bg text-neutral-300 border border-border-subtle font-mono text-xs cursor-pointer">Batal</button>
+                            <button
+                                type="button"
+                                @click="submitIntakeModal()"
+                                :disabled="intakeSubmitting"
+                                class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-cream font-mono text-xs font-bold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                            >
+                                <i class="fa-solid" :class="intakeSubmitting ? 'fa-spinner fa-spin' : 'fa-link'"></i>
+                                <span x-text="intakeSubmitting ? 'Membuat Link...' : 'Generate Link Form'"></span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="intakeResultUrl">
+                    <div class="space-y-4">
+                        <div class="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-700/60 text-emerald-200 text-xs">
+                            <strong class="block mb-1">✅ Link Form Khusus Customer Siap Dikirim!</strong>
+                            <p class="font-mono text-[11px] break-all text-accent select-all" x-text="intakeResultUrl"></p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button
+                                type="button"
+                                @click="copyToClipboard(intakeResultUrl, 'Link Form Customer')"
+                                class="py-2.5 px-3 rounded-xl bg-night-bg hover:bg-white/10 text-cream border border-border-subtle font-mono text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                                <i class="fa-solid fa-copy"></i>
+                                <span>Salin Link</span>
+                            </button>
+                            <a
+                                :href="intakeResultWaUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="py-2.5 px-3 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 font-mono text-xs font-bold flex items-center justify-center gap-1.5"
+                            >
+                                <i class="fa-brands fa-whatsapp"></i>
+                                <span>Kirim WA</span>
+                            </a>
+                        </div>
+
+                        <div class="pt-2 flex justify-end">
+                            <button type="button" @click="window.location.reload()" class="px-4 py-2 rounded-xl bg-primary text-cream font-mono text-xs font-bold cursor-pointer">
+                                Selesai &amp; Refresh Daftar
+                            </button>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
 
