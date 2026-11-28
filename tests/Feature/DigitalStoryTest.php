@@ -1384,5 +1384,51 @@ class DigitalStoryTest extends TestCase
         $createPage->assertSee('Jadikan kategori default saat membuat surat baru', false);
         $createPage->assertSee('welcome-home-ldr', false);
         $createPage->assertSee('countdown-hari-spesial', false);
+        $createPage->assertSee('name="theme"', false);
+    }
+
+    /**
+     * Ensure creating a love letter from admin create form succeeds without explicit theme and validation errors render clearly.
+     */
+    public function test_admin_create_love_letter_succeeds_and_validation_errors_are_visible(): void
+    {
+        $admin = User::factory()->create();
+
+        // 1. Validation error must flash back and render visibly in admin layout
+        $invalidRes = $this->actingAs($admin)
+            ->from(route('admin.digital-stories.create'))
+            ->post(route('admin.digital-stories.store'), [
+                'story_type' => StoryType::LOVE_LETTER->value,
+                'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+                'title' => 'Tes Validasi',
+                'sender_name' => 'Raka',
+                'recipient_name' => 'Nadia',
+                'message' => 'Hai', // too short (< 5 chars)
+            ]);
+
+        $invalidRes->assertRedirect(route('admin.digital-stories.create'));
+        $invalidRes->assertSessionHasErrors('message');
+
+        $this->actingAs($admin)
+            ->get(route('admin.digital-stories.create'))
+            ->assertSee('Data belum dapat disimpan')
+            ->assertSee('minimal harus 5 karakter');
+
+        // 2. Submitting without explicit theme (or using form default) saves cleanly
+        $validRes = $this->actingAs($admin)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'title' => 'Surat Tanpa Input Theme Manual',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Nadia',
+            'message' => 'Pesan panjang yang valid untuk disimpan di CMS.',
+        ]);
+
+        $validRes->assertRedirect();
+        $this->assertDatabaseHas('digital_stories', [
+            'title' => 'Surat Tanpa Input Theme Manual',
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE->value,
+        ]);
     }
 }

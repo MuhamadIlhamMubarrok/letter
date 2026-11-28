@@ -62,6 +62,7 @@
             class="space-y-6"
         >
             @csrf
+            <input type="hidden" name="theme" :value="theme">
 
             <!-- 1. IDENTITAS PESANAN BUKET & WHATSAPP PEMESAN -->
             <div class="bg-night-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
@@ -178,6 +179,7 @@
                                 name="template_key"
                                 value="{{ $tpl->value }}"
                                 x-model="selectedTemplate"
+                                :disabled="storyType !== 'love_letter'"
                                 class="sr-only"
                             >
                             <div>
@@ -233,6 +235,7 @@
                                 name="template_key"
                                 value="{{ $tpl->value }}"
                                 x-model="selectedTemplate"
+                                :disabled="storyType !== 'wedding_invitation'"
                                 class="sr-only"
                             >
                             <div>

@@ -188,11 +188,15 @@ class AdminStoryController extends Controller
      */
     public function store(StoreDigitalStoryRequest $request, CreateStoryAction $action): RedirectResponse
     {
-        $story = $action->execute(
-            payload: $request->validated(),
-            photos: $request->file('photos', []),
-            audioFile: $request->file('audio_file'),
-        );
+        try {
+            $story = $action->execute(
+                payload: $request->validated(),
+                photos: $request->file('photos', []),
+                audioFile: $request->file('audio_file'),
+            );
+        } catch (DomainException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
 
         return redirect()
             ->route('admin.digital-stories.print', $story)
@@ -251,12 +255,16 @@ class AdminStoryController extends Controller
         DigitalStory $digitalStory,
         UpdateStoryAction $action
     ): RedirectResponse {
-        $action->execute(
-            story: $digitalStory,
-            payload: $request->validated(),
-            newPhotos: $request->file('new_photos', []),
-            audioFile: $request->file('audio_file'),
-        );
+        try {
+            $action->execute(
+                story: $digitalStory,
+                payload: $request->validated(),
+                newPhotos: $request->file('new_photos', []),
+                audioFile: $request->file('audio_file'),
+            );
+        } catch (DomainException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
 
         return redirect()
             ->route('admin.digital-stories.index')

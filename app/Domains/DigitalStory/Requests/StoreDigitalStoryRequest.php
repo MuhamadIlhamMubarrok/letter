@@ -27,6 +27,10 @@ class StoreDigitalStoryRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if (! $this->filled('theme')) {
+            $this->merge(['theme' => 'romantic_rose']);
+        }
+
         if ($this->input('story_type') === 'wedding_invitation') {
             $groom = $this->input('groom_nickname') ?: ($this->input('groom_full_name') ?: 'Mempelai Pria');
             $bride = $this->input('bride_nickname') ?: ($this->input('bride_full_name') ?: 'Mempelai Wanita');
@@ -42,9 +46,6 @@ class StoreDigitalStoryRequest extends FormRequest
             }
             if (! $this->filled('message')) {
                 $this->merge(['message' => 'Dengan penuh rasa syukur kepada Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia pernikahan kami.']);
-            }
-            if (! $this->filled('theme')) {
-                $this->merge(['theme' => 'romantic_rose']);
             }
         }
     }
@@ -164,9 +165,17 @@ class StoreDigitalStoryRequest extends FormRequest
     {
         return [
             'required' => ':attribute wajib diisi.',
+            'min' => ':attribute minimal harus :min karakter.',
             'max' => ':attribute tidak boleh lebih dari :max.',
+            'url' => ':attribute harus berupa tautan URL yang valid (diawali https://).',
+            'date' => 'Format :attribute tidak valid.',
+            'exists' => ':attribute yang dipilih tidak ditemukan.',
+            'mimes' => 'Format file :attribute harus berupa :values.',
+            'photos.max' => 'Jumlah foto maksimal adalah 12 foto.',
             'photos.*.image' => 'Setiap foto wajib berupa gambar yang valid (JPG, PNG, WEBP).',
+            'photos.*.mimes' => 'Format setiap foto wajib JPG, PNG, atau WEBP.',
             'photos.*.max' => 'Ukuran setiap foto maksimal 5MB.',
+            'audio_file.mimes' => 'Format file audio wajib MP3, WAV, OGG, atau M4A.',
             'audio_file.max' => 'Ukuran file audio maksimal 15MB.',
         ];
     }

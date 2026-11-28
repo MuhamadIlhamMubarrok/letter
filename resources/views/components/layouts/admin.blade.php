@@ -705,6 +705,32 @@
             </div>
             @endif
 
+            @if($errors->any())
+            <div
+                x-data="{ show: true }"
+                x-show="show"
+                class="mx-4 sm:mx-6 mt-4 p-4 rounded-xl bg-rose-950/85 border border-rose-500/50 text-rose-200 flex items-start justify-between gap-3 shadow-xl shadow-rose-950/40 backdrop-blur-md"
+                role="alert"
+            >
+                <div class="flex items-start space-x-3">
+                    <i class="fa-solid fa-circle-exclamation text-rose-400 text-lg mt-0.5 shrink-0"></i>
+                    <div class="space-y-1.5">
+                        <p class="text-xs sm:text-sm font-bold text-rose-100">
+                            Data belum dapat disimpan. Periksa kembali isian berikut:
+                        </p>
+                        <ul class="list-disc list-inside space-y-0.5 text-xs text-rose-200/95">
+                            @foreach($errors->all() as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+                <button type="button" @click="show = false" class="text-rose-400 hover:text-white p-1 shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            @endif
+
             <!-- PRIMARY BODY CONTENT (Safe bottom padding pb-28 on mobile prevents bottom dock overlap) -->
             <main class="flex-1 px-3 sm:px-6 py-4 sm:py-6 pb-28 md:pb-10 max-w-7xl w-full mx-auto">
                 {{ $slot }}
