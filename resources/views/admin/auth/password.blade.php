@@ -58,7 +58,7 @@
                         </div>
                     @endif
 
-                    <form action="{{ route('admin.password.update') }}" method="POST" class="space-y-4">
+                    <form action="{{ route('admin.password.update') }}" method="POST" x-data="{ submitting: false }" @submit="submitting = true" class="space-y-4">
                         @csrf
                         @method('PUT')
 
@@ -102,7 +102,7 @@
                                     name="password"
                                     required
                                     autocomplete="new-password"
-                                    placeholder="Minimal 8 karakter kombinasi huruf & angka"
+                                    placeholder="Minimal 12 karakter (huruf besar, kecil, angka, simbol)"
                                     class="w-full px-4 py-2.5 pr-10 rounded-xl bg-night-bg border {{ $errors->has('password') ? 'border-rose-500' : 'border-border-subtle' }} text-xs text-cream focus:outline-none focus:border-primary transition"
                                 />
                                 <button
@@ -117,7 +117,7 @@
                                 <p class="mt-1 text-xs text-rose-400 font-medium">{{ $message }}</p>
                             @enderror
                             <p class="text-[11px] text-neutral-500 mt-1 font-mono">
-                                Harus minimal 8 karakter, serta memiliki minimal 1 huruf dan 1 angka.
+                                Minimal 12 karakter, wajib kombinasi huruf besar, huruf kecil, angka, dan simbol.
                             </p>
                         </div>
 
@@ -160,10 +160,11 @@
 
                             <button
                                 type="submit"
-                                class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-cream font-mono text-xs font-bold uppercase tracking-wider transition shadow-lg shadow-primary/30 flex items-center gap-1.5 active:scale-95"
+                                :disabled="submitting"
+                                class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-cream font-mono text-xs font-bold uppercase tracking-wider transition shadow-lg shadow-primary/30 flex items-center gap-1.5 active:scale-95 disabled:opacity-50 cursor-pointer"
                             >
-                                <i class="fa-solid fa-key text-xs"></i>
-                                <span>Simpan Kata Sandi Baru</span>
+                                <i class="fa-solid" :class="submitting ? 'fa-spinner fa-spin' : 'fa-key'"></i>
+                                <span x-text="submitting ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'">Simpan Kata Sandi Baru</span>
                             </button>
                         </div>
                     </form>
@@ -186,11 +187,11 @@
                     <ul class="space-y-3 text-xs text-neutral-300">
                         <li class="flex items-start gap-2.5">
                             <i class="fa-solid fa-check text-accent text-xs mt-0.5"></i>
-                            <span><strong>Panjang Minimal:</strong> Setidaknya 8 karakter (disarankan 12 karakter atau lebih).</span>
+                            <span><strong>Panjang Minimal:</strong> Setidaknya 12 karakter.</span>
                         </li>
                         <li class="flex items-start gap-2.5">
                             <i class="fa-solid fa-check text-accent text-xs mt-0.5"></i>
-                            <span><strong>Kombinasi Karakter:</strong> Wajib gabungan huruf (besar/kecil) dan angka.</span>
+                            <span><strong>Kombinasi Karakter:</strong> Wajib huruf besar, huruf kecil, angka, dan karakter spesial/simbol.</span>
                         </li>
                         <li class="flex items-start gap-2.5">
                             <i class="fa-solid fa-check text-accent text-xs mt-0.5"></i>

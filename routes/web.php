@@ -4,6 +4,7 @@ use App\Domains\Auth\Controllers\AuthController;
 use App\Domains\Auth\Controllers\PasswordController;
 use App\Domains\DigitalStory\Controllers\AdminOccasionController;
 use App\Domains\DigitalStory\Controllers\AdminStoryController;
+use App\Domains\DigitalStory\Controllers\AdminTrackController;
 use App\Domains\DigitalStory\Controllers\PublicStoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -80,6 +81,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::post('/occasions', [AdminOccasionController::class, 'store'])->name('occasions.store');
     Route::put('/occasions/{occasion}', [AdminOccasionController::class, 'update'])->name('occasions.update');
     Route::delete('/occasions/{occasion}', [AdminOccasionController::class, 'destroy'])->name('occasions.destroy');
+    Route::get('/tracks', [AdminTrackController::class, 'index'])->name('tracks.index');
+    Route::post('/tracks', [AdminTrackController::class, 'store'])->name('tracks.store');
+    Route::delete('/tracks/{track}', [AdminTrackController::class, 'destroy'])->name('tracks.destroy');
     Route::get('/digital-stories/{digitalStory}/guests', [AdminStoryController::class, 'guestLinks'])->name('digital-stories.guests');
     Route::post('/digital-stories/{digitalStory}/guests', [AdminStoryController::class, 'saveGuests'])->name('digital-stories.guests.save');
     Route::get('/digital-stories/{digitalStory}/print', [AdminStoryController::class, 'printCard'])->name('digital-stories.print');

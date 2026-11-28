@@ -6,6 +6,7 @@ namespace App\Domains\DigitalStory\Actions;
 
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
+use App\Domains\DigitalStory\Models\StoryTrack;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -31,9 +32,15 @@ class DeleteStoryAction
                 Storage::disk('public')->delete($story->qr_code_path);
             }
 
-            // 3. Delete uploaded audio file from storage if local
-            if ($story->audio_path && ! str_starts_with($story->audio_path, 'http') && Storage::disk('public')->exists($story->audio_path)) {
-                Storage::disk('public')->delete($story->audio_path);
+            // 3. Delete audio file from storage only if no active story or library track still references it
+            $audioPath = $story->audio_path;
+            $isSharedAudio = $audioPath && (
+                DigitalStory::where('id', '!=', $story->id)->where('audio_path', $audioPath)->exists()
+                || StoryTrack::where('file_path', $audioPath)->exists()
+            );
+
+            if ($audioPath && ! str_starts_with($audioPath, 'http') && ! $isSharedAudio && Storage::disk('public')->exists($audioPath)) {
+                Storage::disk('public')->delete($audioPath);
             }
 
             // 4. Delete related RSVPs

@@ -862,14 +862,14 @@
                 <div class="pt-4 border-t border-border-subtle">
                     <?php if (isset($component)) { $__componentOriginalce540f88ce968f556584a812e6007d6e = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce540f88ce968f556584a812e6007d6e = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.audio-trimmer','data' => ['initialAudioUrl' => old('audio_url'),'initialAudioTitle' => old('audio_title', ''),'initialStartSec' => (float) old('audio_start_sec', 0),'initialEndSec' => old('audio_end_sec')]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.audio-trimmer','data' => ['tracks' => $tracks,'initialTrackId' => old('selected_track_id'),'initialAudioUrl' => old('audio_url'),'initialAudioTitle' => old('audio_title', ''),'initialStartSec' => (float) old('audio_start_sec', 0),'initialEndSec' => old('audio_end_sec')]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('story.audio-trimmer'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['initialAudioUrl' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('audio_url')),'initialAudioTitle' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('audio_title', '')),'initialStartSec' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute((float) old('audio_start_sec', 0)),'initialEndSec' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('audio_end_sec'))]); ?>
+<?php $component->withAttributes(['tracks' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($tracks),'initialTrackId' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('selected_track_id')),'initialAudioUrl' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('audio_url')),'initialAudioTitle' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('audio_title', '')),'initialStartSec' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute((float) old('audio_start_sec', 0)),'initialEndSec' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('audio_end_sec'))]); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalce540f88ce968f556584a812e6007d6e)): ?>

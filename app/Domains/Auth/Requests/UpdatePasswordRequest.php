@@ -24,7 +24,7 @@ class UpdatePasswordRequest extends FormRequest
             'password' => [
                 'required',
                 'string',
-                Password::min(8)->letters()->numbers(),
+                Password::defaults(),
                 'confirmed',
                 'different:current_password',
             ],
@@ -40,9 +40,12 @@ class UpdatePasswordRequest extends FormRequest
             'current_password.required' => 'Kata sandi saat ini wajib diisi.',
             'current_password.current_password' => 'Kata sandi saat ini yang Anda masukkan tidak sesuai.',
             'password.required' => 'Kata sandi baru wajib diisi.',
-            'password.min' => 'Kata sandi baru minimal harus 8 karakter.',
+            'password.min' => 'Kata sandi baru minimal harus 12 karakter.',
             'password.letters' => 'Kata sandi baru harus mengandung huruf.',
+            'password.mixed' => 'Kata sandi baru harus mengandung kombinasi huruf besar dan kecil.',
             'password.numbers' => 'Kata sandi baru harus mengandung angka.',
+            'password.symbols' => 'Kata sandi baru harus mengandung karakter spesial/simbol.',
+            'password.uncompromised' => 'Kata sandi ini pernah terdeteksi dalam kebocoran data publik. Gunakan kata sandi lain.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
             'password.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
         ];

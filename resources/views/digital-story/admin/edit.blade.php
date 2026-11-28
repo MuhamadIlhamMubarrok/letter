@@ -750,6 +750,8 @@
 
                 <div>
                     <x-story.audio-trimmer
+                        :tracks="$tracks"
+                        :initialTrackId="old('selected_track_id', $story->story_track_id)"
                         :initialAudioUrl="old('audio_url', $story->audio_url)"
                         :initialAudioTitle="old('audio_title', $story->audio_title ?? '')"
                         :initialStartSec="(float) old('audio_start_sec', $story->audio_start_sec ?? 0)"

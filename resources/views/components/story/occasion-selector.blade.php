@@ -83,6 +83,9 @@
                 if (mode === 'count_up') {
                     return 'Di surat tampil sebagai penghitung hari bersama (misal: Sudah 365 Hari Bersama).';
                 }
+                if (mode === 'count_down') {
+                    return 'Di surat tampil sebagai hitung mundur live (Hari : Jam : Menit : Detik) menuju ' + this.eventDate + '.';
+                }
                 if (mode === 'birth_age') {
                     return 'Di surat tampil sebagai tanggal kelahiran beserta usia hari/bulan.';
                 }

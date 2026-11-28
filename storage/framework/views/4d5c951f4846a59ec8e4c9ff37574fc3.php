@@ -67,7 +67,7 @@ unset($__defined_vars, $__key, $__value); ?>
     ];
 ?>
 
-<?php if (! $__env->hasRenderedOnce('88c6cf53-ead8-4cfb-b6e4-57a9d318560d')): $__env->markAsRenderedOnce('88c6cf53-ead8-4cfb-b6e4-57a9d318560d'); ?>
+<?php if (! $__env->hasRenderedOnce('e5c88bf5-4f05-46cb-92d6-8e09d0f33c8d')): $__env->markAsRenderedOnce('e5c88bf5-4f05-46cb-92d6-8e09d0f33c8d'); ?>
 <script>
     window.majaOccasionSelector = function (config) {
         return {
@@ -121,6 +121,9 @@ unset($__defined_vars, $__key, $__value); ?>
                 }
                 if (mode === 'count_up') {
                     return 'Di surat tampil sebagai penghitung hari bersama (misal: Sudah 365 Hari Bersama).';
+                }
+                if (mode === 'count_down') {
+                    return 'Di surat tampil sebagai hitung mundur live (Hari : Jam : Menit : Detik) menuju ' + this.eventDate + '.';
                 }
                 if (mode === 'birth_age') {
                     return 'Di surat tampil sebagai tanggal kelahiran beserta usia hari/bulan.';

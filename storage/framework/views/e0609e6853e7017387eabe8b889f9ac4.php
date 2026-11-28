@@ -135,12 +135,14 @@
     $audioStartSec = (float) ($story->audio_start_sec ?? 0);
     $audioEndSec = $story->audio_end_sec !== null ? (float) $story->audio_end_sec : null;
 
-    // 3. Resolve Occasion Date Pill (only shown when event_date exists or in demo mode, and date_mode !== 'none')
+    // 3. Resolve Occasion Date Pill / Countdown (only shown when event_date exists or in demo mode, and date_mode !== 'none')
     $effectiveDate = $story->event_date ?? (! empty($isDemo) ? \Carbon\Carbon::now()->subDays(520) : null);
     $showDatePill = $effectiveDate !== null && $dateMode !== 'none';
+    $isCountdownMode = $showDatePill && $dateMode === 'count_down';
+    $countdownTargetIso = $isCountdownMode ? $effectiveDate->copy()->startOfDay()->toIso8601String() : null;
+    $formattedEventDate = $showDatePill ? $effectiveDate->translatedFormat('d F Y') : '';
     $datePillMainText = '';
-    if ($showDatePill) {
-        $formattedEventDate = $effectiveDate->translatedFormat('d F Y');
+    if ($showDatePill && ! $isCountdownMode) {
         if ($dateMode === 'count_up') {
             $daysTogether = max(1, (int) \Carbon\Carbon::now()->startOfDay()->diffInDays($effectiveDate->copy()->startOfDay()));
             $datePillMainText = $showRomanticExtras
@@ -329,6 +331,34 @@
         toastVisible: false,
         toastMessage: '',
 
+        // Live Countdown State (when occasion date_mode === 'count_down')
+        isCountdownMode: <?php echo \Illuminate\Support\Js::from($isCountdownMode)->toHtml() ?>,
+        countdownTargetMs: <?php echo \Illuminate\Support\Js::from($countdownTargetIso)->toHtml() ?> ? new Date(<?php echo \Illuminate\Support\Js::from($countdownTargetIso)->toHtml() ?>).getTime() : null,
+        countdownArrived: false,
+        cdDays: '00',
+        cdHours: '00',
+        cdMinutes: '00',
+        cdSeconds: '00',
+
+        updateCountdown() {
+            if (!this.isCountdownMode || !this.countdownTargetMs) return;
+            const diff = this.countdownTargetMs - Date.now();
+            if (diff <= 0) {
+                this.countdownArrived = true;
+                this.cdDays = '00';
+                this.cdHours = '00';
+                this.cdMinutes = '00';
+                this.cdSeconds = '00';
+                return;
+            }
+            this.countdownArrived = false;
+            const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+            this.cdDays = pad(diff / (1000 * 60 * 60 * 24));
+            this.cdHours = pad((diff / (1000 * 60 * 60)) % 24);
+            this.cdMinutes = pad((diff / (1000 * 60)) % 60);
+            this.cdSeconds = pad((diff / 1000) % 60);
+        },
+
         // 3D Flip Polaroid Card State
         flippedCards: {},
         toggleFlip(idx) {
@@ -433,6 +463,12 @@
             window.addEventListener('touchmove', this._touchBlocker, { passive: false });
             window.addEventListener('keydown', this._keyBlocker);
             window.addEventListener('scroll', this._scrollReset);
+
+            // Live countdown ticker (if enabled)
+            if (this.isCountdownMode) {
+                this.updateCountdown();
+                setInterval(() => this.updateCountdown(), 1000);
+            }
 
             // Audio trimming loop listeners
             this.$nextTick(() => {
@@ -735,7 +771,41 @@
 
                 </p>
 
-                <?php if($showDatePill): ?>
+                <?php if($isCountdownMode): ?>
+                    <!-- Live Occasion Countdown Widget -->
+                    <div class="mt-3 max-w-xs mx-auto rounded-2xl <?php echo e($cfg['card_bg']); ?> border p-3.5 shadow-xs space-y-2.5" style="border-color: <?php echo e($cfg['border_color']); ?>;">
+                        <div class="flex items-center justify-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider" style="color: <?php echo e($cfg['accent_primary']); ?>;">
+                            <span><?php echo e($dateBadgePrefix); ?></span>
+                            <span>•</span>
+                            <span><?php echo e($formattedEventDate); ?></span>
+                        </div>
+                        <template x-if="!countdownArrived">
+                            <div class="grid grid-cols-4 gap-2">
+                                <div class="rounded-xl p-2 border text-center" style="background-color: <?php echo e($cfg['accent_soft']); ?>; border-color: <?php echo e($cfg['border_color']); ?>;">
+                                    <span class="block font-mono text-lg font-bold leading-none" style="color: <?php echo e($cfg['accent_primary']); ?>;" x-text="cdDays">00</span>
+                                    <span class="block font-mono text-[9px] mt-1 opacity-75" style="color: <?php echo e($cfg['text_main_hex']); ?>;">Hari</span>
+                                </div>
+                                <div class="rounded-xl p-2 border text-center" style="background-color: <?php echo e($cfg['accent_soft']); ?>; border-color: <?php echo e($cfg['border_color']); ?>;">
+                                    <span class="block font-mono text-lg font-bold leading-none" style="color: <?php echo e($cfg['accent_primary']); ?>;" x-text="cdHours">00</span>
+                                    <span class="block font-mono text-[9px] mt-1 opacity-75" style="color: <?php echo e($cfg['text_main_hex']); ?>;">Jam</span>
+                                </div>
+                                <div class="rounded-xl p-2 border text-center" style="background-color: <?php echo e($cfg['accent_soft']); ?>; border-color: <?php echo e($cfg['border_color']); ?>;">
+                                    <span class="block font-mono text-lg font-bold leading-none" style="color: <?php echo e($cfg['accent_primary']); ?>;" x-text="cdMinutes">00</span>
+                                    <span class="block font-mono text-[9px] mt-1 opacity-75" style="color: <?php echo e($cfg['text_main_hex']); ?>;">Menit</span>
+                                </div>
+                                <div class="rounded-xl p-2 border text-center" style="background-color: <?php echo e($cfg['accent_soft']); ?>; border-color: <?php echo e($cfg['border_color']); ?>;">
+                                    <span class="block font-mono text-lg font-bold leading-none" style="color: <?php echo e($cfg['accent_primary']); ?>;" x-text="cdSeconds">00</span>
+                                    <span class="block font-mono text-[9px] mt-1 opacity-75" style="color: <?php echo e($cfg['text_main_hex']); ?>;">Detik</span>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="countdownArrived">
+                            <div class="py-1.5 font-mono text-xs font-bold" style="color: <?php echo e($cfg['accent_primary']); ?>;">
+                                🎉 Hari Spesialnya Sudah Tiba!
+                            </div>
+                        </template>
+                    </div>
+                <?php elseif($showDatePill): ?>
                     <!-- Occasion Date / Counter Pill -->
                     <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl <?php echo e($cfg['card_bg']); ?> border shadow-xs mt-2 text-xs" style="border-color: <?php echo e($cfg['border_color']); ?>;">
                         <span class="text-base"><?php echo e($dateMode === 'count_up' ? '⏳' : $occasionIcon); ?></span>

@@ -248,6 +248,14 @@
                     <span>Kategori Momen Surat</span>
                 </a>
 
+                <a
+                    href="{{ route('admin.tracks.index') }}"
+                    class="flex items-center space-x-3.5 px-3.5 py-3 rounded-xl {{ request()->routeIs('admin.tracks.*') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5' }} transition-all text-sm"
+                >
+                    <i class="fa-solid fa-music w-5 {{ request()->routeIs('admin.tracks.*') ? 'text-accent' : 'text-neutral-400' }}"></i>
+                    <span>Pustaka Musik</span>
+                </a>
+
                 <!-- Format Produk -->
                 <div class="pt-4 px-3 py-1 text-[10px] font-mono font-bold tracking-widest text-accent/70 uppercase">Format Produk</div>
 
@@ -416,6 +424,14 @@
                 >
                     <i class="fa-solid fa-tags w-4 {{ request()->routeIs('admin.occasions.*') ? 'text-accent' : 'text-neutral-400' }}"></i>
                     <span>Kategori Momen Surat</span>
+                </a>
+
+                <a
+                    href="{{ route('admin.tracks.index') }}"
+                    class="flex items-center space-x-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.tracks.*') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5' }} font-medium text-sm transition-colors"
+                >
+                    <i class="fa-solid fa-music w-4 {{ request()->routeIs('admin.tracks.*') ? 'text-accent' : 'text-neutral-400' }}"></i>
+                    <span>Pustaka Musik</span>
                 </a>
 
                 <!-- Format Produk -->

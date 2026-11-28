@@ -838,6 +838,8 @@
 
                 <div class="pt-4 border-t border-border-subtle">
                     <x-story.audio-trimmer
+                        :tracks="$tracks"
+                        :initialTrackId="old('selected_track_id')"
                         :initialAudioUrl="old('audio_url')"
                         :initialAudioTitle="old('audio_title', '')"
                         :initialStartSec="(float) old('audio_start_sec', 0)"

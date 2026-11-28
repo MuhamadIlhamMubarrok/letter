@@ -26,6 +26,7 @@ class CreateStoryAction
     public function __construct(
         private readonly GenerateStoryQrCodeAction $generateQrCodeAction,
         private readonly ImageOptimizer $imageOptimizer = new ImageOptimizer(),
+        private readonly ?ResolveStoryAudioAction $resolveStoryAudioAction = null,
     ) {
     }
 
@@ -72,17 +73,9 @@ class CreateStoryAction
             // Calculate expiration date
             $expiredAt = $durationPlan->calculateExpiry(Carbon::now());
 
-            // Handle Audio file upload if provided
-            $audioPath = null;
-            if ($audioFile instanceof UploadedFile) {
-                if (! $audioFile->isValid()) {
-                    throw new DomainException('File audio yang diunggah tidak valid atau rusak.');
-                }
-                $audioFilename = 'audio_' . Str::uuid()->toString() . '.' . $audioFile->getClientOriginalExtension();
-                $audioPath = $audioFile->storeAs('stories/audio', $audioFilename, 'public');
-            } elseif (! empty($payload['audio_url'])) {
-                $audioPath = (string) $payload['audio_url'];
-            }
+            // Resolve audio (upload + optional library save, reusable library track, or URL)
+            $audioResolver = $this->resolveStoryAudioAction ?? app(ResolveStoryAudioAction::class);
+            $resolvedAudio = $audioResolver->execute($payload, $audioFile);
 
             // Structure metadata for wedding details if applicable
             $metadata = [];
@@ -197,8 +190,9 @@ class CreateStoryAction
             $story->recipient_name = (string) $payload['recipient_name'];
             $story->message = (string) $payload['message'];
             $story->event_date = ! empty($payload['event_date']) ? Carbon::parse($payload['event_date']) : null;
-            $story->audio_path = $audioPath;
-            $story->audio_title = ! empty($payload['audio_title']) ? (string) $payload['audio_title'] : null;
+            $story->audio_path = $resolvedAudio['audio_path'];
+            $story->audio_title = $resolvedAudio['audio_title'];
+            $story->story_track_id = $resolvedAudio['story_track_id'];
             $story->expired_at = $expiredAt;
             $story->notes = ! empty($payload['notes']) ? (string) $payload['notes'] : null;
             $story->metadata = $metadata;

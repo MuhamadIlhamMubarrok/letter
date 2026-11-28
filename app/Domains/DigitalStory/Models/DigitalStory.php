@@ -47,6 +47,7 @@ class DigitalStory extends Model
         'event_date',
         'audio_path',
         'audio_title',
+        'story_track_id',
         'qr_code_path',
         'views_count',
         'expired_at',
@@ -78,6 +79,16 @@ class DigitalStory extends Model
     public function occasion(): BelongsTo
     {
         return $this->belongsTo(StoryOccasion::class, 'occasion_id');
+    }
+
+    /**
+     * Reusable audio track reference when picked from library.
+     *
+     * @return BelongsTo<StoryTrack, $this>
+     */
+    public function track(): BelongsTo
+    {
+        return $this->belongsTo(StoryTrack::class, 'story_track_id');
     }
 
     /**

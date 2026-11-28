@@ -26,6 +26,7 @@ class UpdateStoryAction
     public function __construct(
         private readonly GenerateStoryQrCodeAction $generateQrCodeAction,
         private readonly ImageOptimizer $imageOptimizer = new ImageOptimizer(),
+        private readonly ?ResolveStoryAudioAction $resolveStoryAudioAction = null,
     ) {
     }
 
@@ -113,20 +114,12 @@ class UpdateStoryAction
                 $story->event_date = ! empty($payload['event_date']) ? Carbon::parse($payload['event_date']) : null;
             }
 
-            if (isset($payload['audio_title'])) {
-                $story->audio_title = (string) $payload['audio_title'];
-            }
-
-            // Audio Replacement
-            if ($audioFile instanceof UploadedFile && $audioFile->isValid()) {
-                if ($story->audio_path && Storage::disk('public')->exists($story->audio_path)) {
-                    Storage::disk('public')->delete($story->audio_path);
-                }
-                $audioFilename = 'audio_' . Str::uuid()->toString() . '.' . $audioFile->getClientOriginalExtension();
-                $story->audio_path = $audioFile->storeAs('stories/audio', $audioFilename, 'public');
-            } elseif (! empty($payload['audio_url'])) {
-                $story->audio_path = (string) $payload['audio_url'];
-            }
+            // Audio Replacement or Library Track Selection
+            $audioResolver = $this->resolveStoryAudioAction ?? app(ResolveStoryAudioAction::class);
+            $resolvedAudio = $audioResolver->execute($payload, $audioFile, $story);
+            $story->audio_path = $resolvedAudio['audio_path'];
+            $story->audio_title = $resolvedAudio['audio_title'];
+            $story->story_track_id = $resolvedAudio['story_track_id'];
 
             // Metadata update
             $metadata = is_array($story->metadata) ? $story->metadata : [];

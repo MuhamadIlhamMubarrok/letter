@@ -17,6 +17,7 @@ use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
 use App\Domains\DigitalStory\Models\StoryOccasion;
+use App\Domains\DigitalStory\Models\StoryTrack;
 use App\Domains\DigitalStory\Models\StoryRsvp;
 use App\Domains\DigitalStory\Templates\StoryTemplateRegistry;
 use App\Domains\Auth\Models\User;
@@ -1101,5 +1102,159 @@ class DigitalStoryTest extends TestCase
         $babyView->assertSee('Selamat Datang Buah Hati!', false);
         $babyView->assertDontSee('520 Hari', false);
         $babyView->assertDontSee('Aku Masih Naksir Kamu', false);
+
+        // 3. Countdown occasion renders live countdown widget
+        $countdownOccasion = app(\App\Domains\DigitalStory\Actions\CreateStoryOccasionAction::class)->execute([
+            'name' => 'Countdown Hari Spesial',
+            'icon' => '⏳',
+            'date_label' => 'Tanggal Target Countdown',
+            'date_mode' => OccasionDateMode::COUNT_DOWN->value,
+            'date_badge_prefix' => '⏳ Menuju Hari H',
+            'greeting_badge' => '⏳ Menghitung Hari ✨',
+            'show_romantic_extras' => false,
+        ]);
+
+        $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'occasion_id' => $countdownOccasion->id,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::MODERN_EMERALD->value,
+            'title' => 'Menuju Hari Bahagia',
+            'sender_name' => 'Tim Maja',
+            'recipient_name' => 'Nadia',
+            'message' => 'Sebentar lagi hari spesialmu tiba!',
+            'event_date' => Carbon::now()->addDays(10)->format('Y-m-d'),
+        ])->assertRedirect();
+
+        $countdownStory = DigitalStory::where('title', 'Menuju Hari Bahagia')->firstOrFail();
+        $countdownView = $this->get(route('story.public.show', ['slug' => $countdownStory->slug]));
+        $countdownView->assertStatus(200);
+        $countdownView->assertSee('isCountdownMode: true', false);
+        $countdownView->assertSee('Menuju Hari H', false);
+        $countdownView->assertSee('x-text="cdDays"', false);
+    }
+
+    /**
+     * Test reusable music track library upload, reuse across stories, and safe deletion.
+     */
+    public function test_reusable_audio_track_library_and_safe_deletion(): void
+    {
+        $user = User::factory()->create();
+
+        // 1. Admin tracks index renders cleanly
+        $this->actingAs($user)->get(route('admin.tracks.index'))
+            ->assertStatus(200)
+            ->assertSee('Pustaka Musik Reusable');
+
+        // 2. Uploading audio with save_to_track_library=1 stores relative path & creates StoryTrack
+        $audioUpload = UploadedFile::fake()->create('perfect-song.mp3', 200, 'audio/mpeg');
+        $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE->value,
+            'title' => 'Surat Pertama Pakai Lagu',
+            'sender_name' => 'Rian',
+            'recipient_name' => 'Dinda',
+            'message' => 'Lagu ini kusimpan agar bisa dipakai ulang.',
+            'audio_file' => $audioUpload,
+            'audio_title' => 'Perfect Acoustic',
+            'save_to_track_library' => '1',
+        ])->assertRedirect();
+
+        $story1 = DigitalStory::where('title', 'Surat Pertama Pakai Lagu')->firstOrFail();
+        $this->assertNotNull($story1->story_track_id);
+        $this->assertStringStartsWith('stories/tracks/', (string) $story1->audio_path);
+        $this->assertFalse(str_starts_with((string) $story1->audio_path, 'http'));
+        Storage::disk('public')->assertExists($story1->audio_path);
+
+        $track = StoryTrack::findOrFail($story1->story_track_id);
+
+        // 3. Second story reuses the same track via selected_track_id
+        $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE->value,
+            'title' => 'Surat Kedua Pakai Lagu Sama',
+            'sender_name' => 'Budi',
+            'recipient_name' => 'Siti',
+            'message' => 'Menggunakan ulang lagu yang sama tanpa upload ulang.',
+            'selected_track_id' => $track->id,
+        ])->assertRedirect();
+
+        $story2 = DigitalStory::where('title', 'Surat Kedua Pakai Lagu Sama')->firstOrFail();
+        $this->assertEquals($track->id, $story2->story_track_id);
+        $this->assertEquals($story1->audio_path, $story2->audio_path);
+
+        // 4. Deleting story1 keeps shared track file intact for story2 & library
+        $this->actingAs($user)->delete(route('admin.digital-stories.destroy', $story1))->assertRedirect();
+        Storage::disk('public')->assertExists($track->file_path);
+
+        // 5. Deleting track from library while story2 still uses it keeps physical file safe
+        $this->actingAs($user)->deleteJson(route('admin.tracks.destroy', $track))->assertOk();
+        $this->assertDatabaseMissing('story_tracks', ['id' => $track->id]);
+        Storage::disk('public')->assertExists($track->file_path);
+
+        // 6. Deleting the last referencing story cleans up the orphaned file
+        $this->actingAs($user)->delete(route('admin.digital-stories.destroy', $story2))->assertRedirect();
+        Storage::disk('public')->assertMissing($track->file_path);
+    }
+
+    /**
+     * Test authentication security hardening defaults and strict password policy.
+     */
+    public function test_auth_security_defaults_and_strict_password_policy(): void
+    {
+        // Verify hashing, session, and auth hardening defaults
+        $this->assertEquals('argon2id', config('hashing.driver'));
+        $this->assertEquals(65536, config('hashing.argon.memory'));
+        $this->assertEquals(1, config('hashing.argon.threads'));
+        $this->assertEquals(4, config('hashing.argon.time'));
+
+        $this->assertTrue((bool) config('session.encrypt'));
+        $this->assertEquals(60, config('session.lifetime'));
+        $this->assertTrue((bool) config('session.http_only'));
+        $this->assertEquals('strict', config('session.same_site'));
+        $this->assertEquals(900, config('auth.password_timeout'));
+
+        // Verify weak password is rejected and strong 12+ char mixed-case/number/symbol password succeeds
+        $user = User::factory()->create([
+            'password' => 'OldStrong#2026',
+        ]);
+        $this->assertStringStartsWith('$2y$', $legacyBcrypt = \Illuminate\Support\Facades\Hash::driver('bcrypt')->make('LegacyPass#2026!'));
+        \Illuminate\Support\Facades\DB::table('users')->insert([
+            'name' => 'Legacy Admin',
+            'email' => 'legacy-admin@majaflower.test',
+            'password' => $legacyBcrypt,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->assertTrue(\Illuminate\Support\Facades\Auth::attempt([
+            'email' => 'legacy-admin@majaflower.test',
+            'password' => 'LegacyPass#2026!',
+        ]));
+        $rehashed = \Illuminate\Support\Facades\DB::table('users')->where('email', 'legacy-admin@majaflower.test')->value('password');
+        $this->assertStringStartsWith('$argon2id$', (string) $rehashed);
+        \Illuminate\Support\Facades\Auth::logout();
+
+        $weakRes = $this->actingAs($user)->put(route('admin.password.update'), [
+            'current_password' => 'OldStrong#2026',
+            'password' => 'short123',
+            'password_confirmation' => 'short123',
+        ]);
+        $weakRes->assertSessionHasErrors('password');
+
+        $strongRes = $this->actingAs($user)->put(route('admin.password.update'), [
+            'current_password' => 'OldStrong#2026',
+            'password' => 'NewMaja#2026!Secure',
+            'password_confirmation' => 'NewMaja#2026!Secure',
+        ]);
+        $strongRes->assertRedirect(route('admin.password.edit'));
+        $strongRes->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertStringStartsWith('$argon2id$', (string) $user->password);
     }
 }

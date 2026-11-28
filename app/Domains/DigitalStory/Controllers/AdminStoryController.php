@@ -19,6 +19,7 @@ use App\Domains\DigitalStory\Enums\StoryTemplateTheme;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryOccasion;
+use App\Domains\DigitalStory\Models\StoryTrack;
 use App\Domains\DigitalStory\Requests\ExtendStoryDurationRequest;
 use App\Domains\DigitalStory\Requests\SaveGuestListRequest;
 use App\Domains\DigitalStory\Requests\StoreDigitalStoryRequest;
@@ -126,6 +127,7 @@ class AdminStoryController extends Controller
             'weddingTemplates' => $templateRegistry->forType(StoryType::WEDDING_INVITATION),
             'occasions' => StoryOccasion::ordered()->get(),
             'occasionDateModes' => OccasionDateMode::cases(),
+            'tracks' => StoryTrack::ordered()->get(),
         ]);
     }
 
@@ -171,6 +173,7 @@ class AdminStoryController extends Controller
             'weddingTemplates' => $templateRegistry->forType(StoryType::WEDDING_INVITATION),
             'occasions' => StoryOccasion::ordered()->get(),
             'occasionDateModes' => OccasionDateMode::cases(),
+            'tracks' => StoryTrack::ordered()->get(),
         ]);
     }
 
