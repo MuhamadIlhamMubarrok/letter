@@ -22,13 +22,11 @@
                 this.currentPreviewTitle = '';
             },
             copyLink(url, key) {
-                if (navigator.clipboard) {
-                    navigator.clipboard.writeText(url).then(() => {
-                        this.copiedKey = key;
-                        showToast('Link contoh template ' + key + ' berhasil disalin!');
-                        setTimeout(() => this.copiedKey = '', 2500);
-                    });
-                }
+                window.majaCopyToClipboard(url, () => {
+                    this.copiedKey = key;
+                    this.showToast('Link contoh template ' + key + ' berhasil disalin!');
+                    setTimeout(() => this.copiedKey = '', 2500);
+                });
             }
         }"
         class="space-y-6 max-w-7xl mx-auto"

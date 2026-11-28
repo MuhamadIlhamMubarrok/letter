@@ -16,7 +16,7 @@
                 this.storyType = type;
                 if (type === 'love_letter' && !['online_love_letter', 'vintage_envelope', 'midnight_rose', 'retro_polaroid', 'minimalist_aesthetic'].includes(this.selectedTemplate)) {
                     this.selectedTemplate = 'online_love_letter';
-                } else if (type === 'wedding_invitation' && !['online_wedding'].includes(this.selectedTemplate)) {
+                } else if (type === 'wedding_invitation' && !['wedding_cute_pastel', 'wedding_classic_heritage', 'wedding_elegant_luxury', 'online_wedding'].includes(this.selectedTemplate)) {
                     this.selectedTemplate = 'online_wedding';
                 }
             },
@@ -303,77 +303,18 @@
                 </div>
             </div>
 
-            <!-- 5. KONTEN PESAN, NAMA, & TANGGAL (KHUSUS LOVE LETTER) -->
-            <div
-                x-show="storyType === 'love_letter'"
-                class="bg-night-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-xl space-y-4"
-            >
-                <div class="flex items-center gap-2 border-b border-border-subtle pb-3">
-                    <span class="font-mono text-[10px] tracking-widest uppercase text-accent font-semibold block">Langkah 5</span>
-                    <h2 class="font-heading text-lg font-bold text-cream">Konten Surat Cinta & Pasangan</h2>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Nama Penerima (Pasangan Tercinta) *</label>
-                        <input
-                            type="text"
-                            name="recipient_name"
-                            value="{{ old('recipient_name') }}"
-                            placeholder="Contoh: Dinda Permata"
-                            :required="storyType === 'love_letter'"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary transition"
-                        >
-                    </div>
-
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Nama Pemesan / Pengirim *</label>
-                        <input
-                            type="text"
-                            name="sender_name"
-                            value="{{ old('sender_name') }}"
-                            placeholder="Contoh: Rian Pratama"
-                            :required="storyType === 'love_letter'"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary transition"
-                        >
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Judul Surat Kenangan *</label>
-                        <input
-                            type="text"
-                            name="title"
-                            value="{{ old('title') }}"
-                            placeholder="Contoh: Untuk Dinda Tercinta di Hari Anniversary ke-3"
-                            :required="storyType === 'love_letter'"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary transition"
-                        >
-                    </div>
-
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Tanggal Spesial (Jadian / Anniversary)</label>
-                        <input
-                            type="datetime-local"
-                            name="event_date"
-                            value="{{ old('event_date') }}"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream focus:outline-none focus:border-primary transition"
-                        >
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Isi Pesan Surat Kenangan *</label>
-                    <textarea
-                        name="message"
-                        rows="6"
-                        placeholder="Tuliskan ungkapan pesan cinta dan kenangan tulus Anda..."
-                        :required="storyType === 'love_letter'"
-                        class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-3 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary leading-relaxed transition"
-                    >{{ old('message') }}</textarea>
-                </div>
-            </div>
+            <!-- 5. KONTEN PESAN, NAMA, & TANGGAL (KHUSUS SURAT DIGITAL) -->
+            <x-story.occasion-selector
+                :occasions="$occasions"
+                :dateModes="$occasionDateModes"
+                :initialOccasionId="old('occasion_id')"
+                :initialEventDate="old('event_date', '')"
+                :initialTitle="old('title', '')"
+                :initialRecipientName="old('recipient_name', '')"
+                :initialSenderName="old('sender_name', '')"
+                :initialMessage="old('message', '')"
+                stepLabel="Langkah 5"
+            />
 
             <!-- 5. WEDDING INVITATION SPECIALIZED SECTIONS (KHUSUS UNDANGAN PERNIKAHAN) -->
             <div x-show="storyType === 'wedding_invitation'" class="space-y-6">
@@ -400,6 +341,7 @@
                                 type="text"
                                 name="title"
                                 value="{{ old('title') }}"
+                                :disabled="storyType !== 'wedding_invitation'"
                                 placeholder="Contoh: The Wedding of Daffa & Caca"
                                 class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary transition"
                             >
@@ -411,6 +353,7 @@
                                 type="datetime-local"
                                 name="event_date"
                                 value="{{ old('event_date') }}"
+                                :disabled="storyType !== 'wedding_invitation'"
                                 class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream focus:outline-none focus:border-primary transition"
                             >
                             <span class="font-mono text-[10px] text-neutral-400 mt-1 block">Digunakan untuk hitung mundur detik/hari acara</span>
@@ -850,6 +793,7 @@
                         <textarea
                             name="message"
                             rows="4"
+                            :disabled="storyType !== 'wedding_invitation'"
                             placeholder="Dengan penuh rasa syukur kepada Tuhan Yang Maha Esa, kami bermaksud mengundang..."
                             class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-3 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary leading-relaxed"
                         >{{ old('message', 'Dengan penuh rasa syukur kepada Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia pernikahan kami.') }}</textarea>
@@ -863,7 +807,7 @@
                 <h2 class="font-heading text-lg font-bold text-cream" x-text="storyType === 'wedding_invitation' ? 'Galeri Foto Kenangan Prewedding & Musik Latar' : 'Foto Polaroid & Musik Kenangan'">Galeri Foto &amp; Musik Kenangan</h2>
 
                 <div>
-                    <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold" x-text="storyType === 'wedding_invitation' ? 'Pilih Foto Galeri Prewedding (Maksimal 12 Foto)' : 'Pilih Foto Polaroid (Maksimal 12 Foto)'">Pilih Foto (Maksimal 12 Foto)</label>
+                    <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold" x-text="storyType === 'wedding_invitation' ? 'Pilih Foto Galeri Prewedding (Maksimal 12 Foto)' : 'Pilih Foto Polaroid (Opsional, Maksimal 12 Foto)'">Pilih Foto (Opsional, Maksimal 12 Foto)</label>
                     <p class="text-[11px] font-mono text-emerald-400/90 mb-2 flex items-center gap-1.5">
                         <i class="fa-solid fa-bolt text-accent"></i>
                         <span>Otomatis dikonversi ke format <strong>WEBP</strong> dan dikompresi <strong>&lt; 100 KB</strong> untuk loading ultra cepat.</span>

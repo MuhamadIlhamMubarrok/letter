@@ -112,49 +112,68 @@
 
     $cfg = $themePresets[$activePresetKey] ?? $themePresets['online_love_letter'];
 
+    // 0b. Resolve Occasion Configuration (Anniversary, Wisuda, Kelahiran, Ulang Tahun, Umum, etc.)
+    $occasionCfg = $story->resolvedOccasion();
+    $showRomanticExtras = (bool) ($occasionCfg['show_romantic_extras'] ?? true);
+    $dateMode = (string) ($occasionCfg['date_mode'] ?? 'count_up');
+    $dateBadgePrefix = (string) ($occasionCfg['date_badge_prefix'] ?? '🌸 Momen Spesial');
+    $occasionIcon = (string) ($occasionCfg['icon'] ?? '💌');
+    $envelopeSubtitle = (string) ($occasionCfg['envelope_subtitle'] ?? 'Ada pesan spesial buat kamu...');
+    $greetingBadge = (string) ($occasionCfg['greeting_badge'] ?? '✨ Pesan Spesial Untukmu ✨');
+    $greetingSubtitle = (string) ($occasionCfg['greeting_subtitle'] ?? 'Ditulis dengan tulus dan penuh kehangatan');
+    $footerTagline = (string) ($occasionCfg['footer_tagline'] ?? 'With Warmest Wishes');
+
     // 1. Resolve Recipient Name (?to=..., ?u=..., ?nama=...)
     $paramTo = request()->query('to', request()->query('u', request()->query('nama', request()->query('guest'))));
-    $recipientName = $paramTo ? trim($paramTo) : ($story->recipient_name ?: 'Sayangku yang Lucu');
-    $senderName = $story->sender_name ?: 'Aku yang Selalu Sayang Kamu';
-    $storyTitle = $story->title ?: 'Surat Rahasia Untuk Manusia Paling Lucu 💌';
+    $recipientName = $paramTo ? trim($paramTo) : ($story->recipient_name ?: ($showRomanticExtras ? 'Sayangku yang Lucu' : 'Kamu yang Spesial'));
+    $senderName = $story->sender_name ?: ($showRomanticExtras ? 'Aku yang Selalu Sayang Kamu' : 'Pengirim yang Peduli');
+    $storyTitle = $story->title ?: ($showRomanticExtras ? 'Surat Rahasia Untuk Manusia Paling Lucu 💌' : 'Pesan Spesial Untukmu 💌');
 
     // 2. Resolve Audio Track
     $audioTrack = $story->audio_url ?: ($story->audio_path ?: 'https://assets.mixkit.co/music/preview/mixkit-romantic-moment-1144.mp3');
-    $audioTitle = $story->audio_title ?: 'Melodi Romantis Paling Manis';
+    $audioTitle = $story->audio_title ?: 'Melodi Spesial Untukmu';
     $audioStartSec = (float) ($story->audio_start_sec ?? 0);
     $audioEndSec = $story->audio_end_sec !== null ? (float) $story->audio_end_sec : null;
 
-    // 3. Resolve Togetherness Days Counter
-    $startDate = $story->event_date ?? \Carbon\Carbon::now()->subDays(520);
-    $daysTogether = max(1, (int) \Carbon\Carbon::now()->diffInDays($startDate));
+    // 3. Resolve Occasion Date Pill (only shown when event_date exists or in demo mode, and date_mode !== 'none')
+    $effectiveDate = $story->event_date ?? (! empty($isDemo) ? \Carbon\Carbon::now()->subDays(520) : null);
+    $showDatePill = $effectiveDate !== null && $dateMode !== 'none';
+    $datePillMainText = '';
+    if ($showDatePill) {
+        $formattedEventDate = $effectiveDate->translatedFormat('d F Y');
+        if ($dateMode === 'count_up') {
+            $daysTogether = max(1, (int) \Carbon\Carbon::now()->startOfDay()->diffInDays($effectiveDate->copy()->startOfDay()));
+            $datePillMainText = $showRomanticExtras
+                ? "Sudah <strong>{$daysTogether} Hari</strong> Bersama &amp; Aku Masih Naksir Kamu!"
+                : "Sudah <strong>{$daysTogether} Hari</strong> Berlalu • {$formattedEventDate}";
+        } elseif ($dateMode === 'birth_age') {
+            $nowDay = \Carbon\Carbon::now()->startOfDay();
+            $birthDay = $effectiveDate->copy()->startOfDay();
+            if ($birthDay->isFuture()) {
+                $datePillMainText = e($dateBadgePrefix) . " • <strong>{$formattedEventDate}</strong>";
+            } else {
+                $daysAge = (int) $birthDay->diffInDays($nowDay);
+                if ($daysAge === 0) {
+                    $ageLabel = 'Baru Lahir ✨';
+                } elseif ($daysAge < 30) {
+                    $ageLabel = "Usia {$daysAge} Hari";
+                } elseif ($daysAge < 365) {
+                    $ageLabel = 'Usia ' . max(1, (int) floor($daysAge / 30)) . ' Bulan';
+                } else {
+                    $ageLabel = 'Usia ' . max(1, (int) floor($daysAge / 365)) . ' Tahun';
+                }
+                $datePillMainText = e($dateBadgePrefix) . " <strong>{$formattedEventDate}</strong> • {$ageLabel}";
+            }
+        } else {
+            $datePillMainText = e($dateBadgePrefix) . " • <strong>{$formattedEventDate}</strong>";
+        }
+    }
 
-    // 4. Default Photos with 3D Flip Backstory
-    $mediaItems = $story->media && $story->media->count() > 0 ? $story->media : collect([
-        (object)[
-            'file_url' => 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=600&q=80',
-            'front_caption' => 'Kencan Pertama Kita 🌸',
-            'back_story' => 'Muka kamu waktu pertama kali ketemu tegang banget, padahal aslinya aku yang deg-degan setengah mati sampai tangan keringetan! 😂❤️',
-            'rotation' => '-rotate-2'
-        ],
-        (object)[
-            'file_url' => 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=600&q=80',
-            'front_caption' => 'Momen Makan Es Krim 🍦',
-            'back_story' => 'Es krimnya belepotan ke hidung tapi kamu masih berusaha sok aesthetic. Tingkat kelucuan kamu di hari itu resmi tembus 10.000%! 🍨🥰',
-            'rotation' => 'rotate-3'
-        ],
-        (object)[
-            'file_url' => 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80',
-            'front_caption' => 'Jalan Sore Berdua 🌇',
-            'back_story' => 'Waktu kita jalan sore sampai lupa waktu cuma buat ngobrolin hal-hal receh unfaedah. Bersama kamu, obrolan paling random pun jadi bermakna. ✨',
-            'rotation' => '-rotate-1'
-        ],
-        (object)[
-            'file_url' => 'https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=600&q=80',
-            'front_caption' => 'Senyuman Favoritku ✨',
-            'back_story' => 'Senyuman ini yang selalu berhasil bikin bad day aku jadi seratus kali lebih baik. Tolong jangan pernah berhenti tersenyum ya, manisku! 💖',
-            'rotation' => 'rotate-2'
-        ],
-    ]);
+    // 4. Optional Polaroid Photos with 3D Flip Backstory (hidden when story has no photos)
+    $mediaItems = ($story->media ?? collect())
+        ->filter(fn ($item) => ! empty($item->file_url ?? $item->file_path))
+        ->values();
+    $hasPhotos = $mediaItems->isNotEmpty();
 
     // 5. Love Message
     $loveMessage = $story->message ?: "Sayangku {$recipientName},\n\nTerima kasih banyak sudah hadir di hidupku dan bikin hari-hariku yang biasa aja jadi luar biasa berwarna. Buket bunga ini mungkin kelak akan mengering, tapi rasa sayang, kagum, dan syukurku karena punya kamu gak akan pernah berkurang sedikit pun.\n\nTerima kasih ya sudah selalu sabar ngadepin aku, selalu nemenin di kala senang maupun capek, dan selalu jadi tempat ternyaman untuk pulang di setiap akhir hariku.\n\nJangan lupa bahagia hari ini ya manisku. Aku sayang kamu, kemarin, hari ini, dan sampai kapan pun! ❤️";
@@ -311,7 +330,7 @@
         toastMessage: '',
 
         // 3D Flip Polaroid Card State
-        flippedCards: { 0: false, 1: false, 2: false, 3: false },
+        flippedCards: {},
         toggleFlip(idx) {
             this.flippedCards[idx] = !this.flippedCards[idx];
             if (this.flippedCards[idx]) {
@@ -368,7 +387,7 @@
         sendVirtualHug() {
             this.hugCount++;
             const id = Date.now() + Math.random();
-            const emojiList = ['🤗', '💖', '🥰', '✨', '🌸', '💌', '🧸'];
+            const emojiList = @js($showRomanticExtras ? ['🤗', '💖', '🥰', '✨', '🌸', '💌', '🧸'] : ['🎉', '✨', '🌸', '👏', '💐', '🌟', '🙌']);
             const emoji = emojiList[Math.floor(Math.random() * emojiList.length)];
             const left = 15 + Math.random() * 70; // 15% to 85%
             this.floatingHugs.push({ id, emoji, left });
@@ -604,7 +623,7 @@
                 @click="toggleAudio()"
                 class="w-11 h-11 rounded-full bg-white/90 border shadow-lg backdrop-blur-md flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer"
                 style="border-color: {{ $cfg['border_color'] }}; color: {{ $cfg['accent_primary'] }};"
-                :title="isPlaying ? 'Jeda Musik Romantis' : 'Putar Musik Romantis'"
+                :title="isPlaying ? 'Jeda Musik' : 'Putar Musik'"
             >
                 <div class="relative w-8 h-8 rounded-full flex items-center justify-center" :class="{ 'animate-spin': isPlaying }">
                     <i class="fa-solid" :class="isPlaying ? 'fa-music text-sm' : 'fa-play text-xs pl-0.5'"></i>
@@ -630,7 +649,7 @@
                     {{ $cfg['edition_badge'] }}
                 </span>
                 <p class="font-handwriting text-xl pt-1 opacity-80" style="color: {{ $cfg['text_main_hex'] }};">
-                    Ada kiriman rahasia buat kamu...
+                    {{ $envelopeSubtitle }}
                 </p>
             </div>
 
@@ -649,7 +668,7 @@
                     <!-- Wax Seal Badge -->
                     <div class="pt-4">
                         <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br {{ $cfg['accent_gradient'] }} text-white flex items-center justify-center text-2xl shadow-lg border-2 border-white animate-pulse">
-                            {{ $cfg['wax_seal'] }}
+                            {{ $showRomanticExtras ? $cfg['wax_seal'] : $occasionIcon }}
                         </div>
                     </div>
 
@@ -700,26 +719,29 @@
             <!-- Welcome Greeting Ribbon -->
             <div class="text-center space-y-2">
                 <span class="inline-block px-3 py-1 rounded-full font-mono text-[10px] font-bold tracking-wider" style="background-color: {{ $cfg['accent_soft'] }}; color: {{ $cfg['accent_primary'] }};">
-                    ✨ Halo Manusia Favoritku! ✨
+                    {{ $greetingBadge }}
                 </span>
                 <h3 class="font-handwriting text-3xl sm:text-4xl font-bold" style="color: {{ $cfg['text_main_hex'] }};">
                     {{ $storyTitle }}
                 </h3>
                 <p class="text-xs font-mono opacity-75" style="color: {{ $cfg['text_main_hex'] }};">
-                    Ditulis dengan penuh rasa sayang & sedikit baper ❤️
+                    {{ $greetingSubtitle }}
                 </p>
 
-                <!-- Togetherness Counter Pill -->
-                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl {{ $cfg['card_bg'] }} border shadow-xs mt-2 text-xs" style="border-color: {{ $cfg['border_color'] }};">
-                    <span class="text-base">⏳</span>
-                    <span class="font-mono text-[11px]" style="color: {{ $cfg['text_main_hex'] }};">
-                        Sudah <strong>{{ $daysTogether }} Hari</strong> Bersama & Aku Masih Naksir Kamu!
-                    </span>
-                </div>
+                @if($showDatePill)
+                    <!-- Occasion Date / Counter Pill -->
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl {{ $cfg['card_bg'] }} border shadow-xs mt-2 text-xs" style="border-color: {{ $cfg['border_color'] }};">
+                        <span class="text-base">{{ $dateMode === 'count_up' ? '⏳' : $occasionIcon }}</span>
+                        <span class="font-mono text-[11px]" style="color: {{ $cfg['text_main_hex'] }};">
+                            {!! $datePillMainText !!}
+                        </span>
+                    </div>
+                @endif
             </div>
 
+            @if($hasPhotos)
             <!-- ======================================================== -->
-            <!-- 4. 3D FLIP POLAROID SCRAPBOOK GALLERY                    -->
+            <!-- 4. 3D FLIP POLAROID SCRAPBOOK GALLERY (OPTIONAL)         -->
             <!-- ======================================================== -->
             <section class="space-y-4">
                 <div class="text-center space-y-1">
@@ -734,20 +756,20 @@
                     </span>
                 </div>
 
-                <!-- 2x2 Polaroid Grid with Washi Tape and 3D Flip -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+                <!-- Polaroid Grid with Washi Tape and 3D Flip -->
+                <div class="{{ $mediaItems->count() === 1 ? 'grid grid-cols-1 max-w-[260px] mx-auto' : 'grid grid-cols-1 sm:grid-cols-2' }} gap-5 pt-2">
                     @foreach($mediaItems as $idx => $item)
                         @php
                             $rotClass = $item->rotation ?? ($idx % 2 === 0 ? '-rotate-1' : 'rotate-2');
-                            $frontImg = $item->file_url ?? (isset($item->file_path) ? Storage::disk('public')->url($item->file_path) : 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=600&q=80');
-                            $caption = $item->front_caption ?? ($item->caption ?? 'Momen Berharga Berdua 💕');
+                            $frontImg = $item->file_url ?? Storage::disk('public')->url($item->file_path);
+                            $caption = $item->front_caption ?? ($item->caption ?: 'Momen Berharga Berdua 💕');
                             $backStory = $item->back_story ?? 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️';
                         @endphp
                         <div
                             class="flip-card h-72 sm:h-80 w-full cursor-pointer select-none transition-transform hover:scale-[1.02]"
                             @click="toggleFlip({{ $idx }})"
                         >
-                            <div class="flip-card-inner" :class="{ 'is-flipped': flippedCards[{{ $idx }}] }">
+                            <div class="flip-card-inner" :class="{ 'is-flipped': !!flippedCards[{{ $idx }}] }">
                                 
                                 <!-- FRONT SIDE (POLAROID PHOTO) -->
                                 <div class="flip-card-front {{ $cfg['card_bg'] }} p-3.5 pb-5 shadow-md border flex flex-col justify-between relative {{ $rotClass }}" style="border-color: {{ $cfg['border_color'] }};">
@@ -801,6 +823,7 @@
                     @endforeach
                 </div>
             </section>
+            @endif
 
             <!-- ======================================================== -->
             <!-- 5. KARTU PESAN CINTA UTAMA                               -->
@@ -833,6 +856,7 @@
                 </article>
             </section>
 
+            @if($showRomanticExtras)
             <!-- ======================================================== -->
             <!-- 6. MINI-GAME INTERAKTIF (TOMBOL KABUR)                  -->
             <!-- ======================================================== -->
@@ -1016,16 +1040,52 @@
                     </span>
                 </div>
             </section>
+            @else
+            <!-- ======================================================== -->
+            <!-- 6B. PENUTUP & TOMBOL APRESIASI / DOA BAIK (NON-ROMANTIS) -->
+            <!-- ======================================================== -->
+            <section class="rounded-3xl p-6 sm:p-8 shadow-sm border text-center space-y-5 {{ $cfg['card_bg'] }}" style="border-color: {{ $cfg['border_color'] }};">
+                <div class="space-y-2">
+                    <span class="text-3xl">{{ $occasionIcon }}</span>
+                    <h4 class="font-handwriting text-3xl font-bold" style="color: {{ $cfg['text_main_hex'] }};">
+                        Kirim Senyuman &amp; Doa Baik!
+                    </h4>
+                    <p class="text-xs opacity-75 max-w-xs mx-auto leading-relaxed" style="color: {{ $cfg['text_main_hex'] }};">
+                        Sentuh tombol di bawah ini untuk merayakan momen spesial ini bersama orang-orang tersayang!
+                    </p>
+                </div>
+
+                <div>
+                    <button
+                        type="button"
+                        @click="sendVirtualHug()"
+                        class="w-full max-w-xs mx-auto py-3.5 px-6 rounded-2xl bg-gradient-to-r {{ $cfg['accent_gradient'] }} text-white font-mono text-sm font-bold shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer border border-white/30"
+                    >
+                        <span>Rayakan Momen Ini {{ $occasionIcon }}</span>
+                    </button>
+                </div>
+
+                <div class="pt-2">
+                    <span class="inline-block px-4 py-1.5 rounded-full border font-mono text-xs font-bold" style="background-color: {{ $cfg['accent_soft'] }}; border-color: {{ $cfg['border_color'] }}; color: {{ $cfg['accent_primary'] }};">
+                        <span x-text="hugCount">0</span> Apresiasi &amp; Doa Baik Terkirim! ✨
+                    </span>
+                </div>
+            </section>
+            @endif
 
             <!-- ======================================================== -->
             <!-- 9. ATELIER FOOTER                                        -->
             <!-- ======================================================== -->
             <footer class="pt-8 pb-4 text-center space-y-2 border-t opacity-85" style="border-color: {{ $cfg['border_color'] }};">
                 <p class="font-handwriting text-2xl font-bold" style="color: {{ $cfg['accent_primary'] }};">
-                    {{ $senderName }} & {{ $recipientName }}
+                    @if($showRomanticExtras)
+                        {{ $senderName }} &amp; {{ $recipientName }}
+                    @else
+                        Untuk {{ $recipientName }} • Dari {{ $senderName }}
+                    @endif
                 </p>
                 <p class="font-mono text-[9px] tracking-widest uppercase" style="color: {{ $cfg['text_main_hex'] }};">
-                    Forever & Always With Love
+                    {{ $footerTagline }}
                 </p>
                 <div class="pt-2">
                     <a
@@ -1033,7 +1093,7 @@
                         class="inline-block text-[10px] font-mono hover:underline"
                         style="color: {{ $cfg['accent_primary'] }};"
                     >
-                        Digital Love Letter by Maja Flower Atelier
+                        {{ $showRomanticExtras ? 'Digital Love Letter by Maja Flower Atelier' : 'Digital Bouquet Card by Maja Flower Atelier' }}
                     </a>
                 </div>
             </footer>

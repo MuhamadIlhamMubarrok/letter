@@ -87,9 +87,9 @@ enum StoryFulfillmentStatus: string
                     : "Halo Kak {$story->sender_name}, terima kasih telah memesan buket di Maja Flower{$orderCode}! 🌸\n\n" .
                       "Untuk pembuatan {$typeLabel} pada kartu buket Kakak, mohon bantu lengkapi data berikut ya:\n" .
                       "1. Nama Penerima: {$story->recipient_name}\n" .
-                      "2. Pesan Cinta / Surat Kenangan:\n" .
-                      "3. Tanggal Spesial (Jadian/Anniversary/Akad):\n" .
-                      "4. Foto kenangan (Maksimal 12 foto)\n" .
+                      "2. Isi Pesan / Ucapan:\n" .
+                      "3. Kategori Momen & Tanggal Spesial (Wisuda / Kelahiran / Ulang Tahun / Anniversary, Opsional):\n" .
+                      "4. Foto kenangan (Opsional, maksimal 12 foto)\n" .
                       "5. Judul lagu kenangan favorit:\n\n" .
                       "Tim florist kami akan segera menyusun kartu digital terbaik untuk orang tersayang Kakak. Terima kasih! ✨"
             ),

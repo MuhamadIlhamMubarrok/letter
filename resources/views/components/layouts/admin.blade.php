@@ -78,6 +78,35 @@
             background: #346739;
         }
     </style>
+    <script>
+        window.majaCopyToClipboard = function (text, onSuccess) {
+            const fallback = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    if (typeof onSuccess === 'function') onSuccess();
+                } catch (err) {
+                    alert('Gagal menyalin otomatis. Silakan salin manual.');
+                } finally {
+                    document.body.removeChild(ta);
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text)
+                    .then(() => { if (typeof onSuccess === 'function') onSuccess(); })
+                    .catch(fallback);
+            } else {
+                fallback();
+            }
+        };
+    </script>
 </head>
 <body
     x-data="{
@@ -99,13 +128,9 @@
             setTimeout(() => this.toastMsg = '', 3200);
         },
         copyText(text, label = 'Teks') {
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(text).then(() => {
-                    this.showToast(label + ' berhasil disalin!');
-                });
-            } else {
-                this.showToast(text);
-            }
+            window.majaCopyToClipboard(text, () => {
+                this.showToast(label + ' berhasil disalin!');
+            });
         },
         quickActionsOpen: false,
         touchStartX: null
@@ -212,7 +237,15 @@
                     class="flex items-center space-x-3.5 px-3.5 py-3 rounded-xl {{ request()->routeIs('admin.digital-stories.templates') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5' }} transition-all text-sm"
                 >
                     <i class="fa-solid fa-palette w-5 {{ request()->routeIs('admin.digital-stories.templates') ? 'text-accent' : 'text-neutral-400' }}"></i>
-                    <span>8 Katalog Template</span>
+                    <span>9 Katalog Template</span>
+                </a>
+
+                <a
+                    href="{{ route('admin.occasions.index') }}"
+                    class="flex items-center space-x-3.5 px-3.5 py-3 rounded-xl {{ request()->routeIs('admin.occasions.*') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5' }} transition-all text-sm"
+                >
+                    <i class="fa-solid fa-tags w-5 {{ request()->routeIs('admin.occasions.*') ? 'text-accent' : 'text-neutral-400' }}"></i>
+                    <span>Kategori Momen Surat</span>
                 </a>
 
                 <!-- Format Produk -->
@@ -374,7 +407,15 @@
                     class="flex items-center space-x-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.digital-stories.templates') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5' }} font-medium text-sm transition-colors"
                 >
                     <i class="fa-solid fa-palette w-4 {{ request()->routeIs('admin.digital-stories.templates') ? 'text-accent' : 'text-neutral-400' }}"></i>
-                    <span>8 Katalog Template</span>
+                    <span>9 Katalog Template</span>
+                </a>
+
+                <a
+                    href="{{ route('admin.occasions.index') }}"
+                    class="flex items-center space-x-3 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.occasions.*') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5' }} font-medium text-sm transition-colors"
+                >
+                    <i class="fa-solid fa-tags w-4 {{ request()->routeIs('admin.occasions.*') ? 'text-accent' : 'text-neutral-400' }}"></i>
+                    <span>Kategori Momen Surat</span>
                 </a>
 
                 <!-- Format Produk -->
@@ -581,7 +622,7 @@
                                     </a>
                                     <a href="{{ route('admin.digital-stories.templates') }}" class="w-full text-left px-4 py-2 text-xs text-neutral-300 hover:bg-white/5 hover:text-cream flex items-center space-x-2.5 transition">
                                         <i class="fa-solid fa-palette text-secondary text-xs"></i>
-                                        <span>8 Katalog Template</span>
+                                        <span>9 Katalog Template</span>
                                     </a>
                                     <a href="{{ route('admin.password.edit') }}" class="w-full text-left px-4 py-2 text-xs text-neutral-300 hover:bg-white/5 hover:text-cream flex items-center space-x-2.5 transition">
                                         <i class="fa-solid fa-key text-accent text-xs"></i>

@@ -10,6 +10,7 @@ use App\Domains\DigitalStory\Actions\ExtendStoryDurationAction;
 use App\Domains\DigitalStory\Actions\SaveGuestListAction;
 use App\Domains\DigitalStory\Actions\UpdateFulfillmentStatusAction;
 use App\Domains\DigitalStory\Actions\UpdateStoryAction;
+use App\Domains\DigitalStory\Enums\OccasionDateMode;
 use App\Domains\DigitalStory\Enums\StoryDurationPlan;
 use App\Domains\DigitalStory\Enums\StoryFulfillmentStatus;
 use App\Domains\DigitalStory\Enums\StoryStatus;
@@ -17,6 +18,7 @@ use App\Domains\DigitalStory\Enums\StoryTemplateKey;
 use App\Domains\DigitalStory\Enums\StoryTemplateTheme;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
+use App\Domains\DigitalStory\Models\StoryOccasion;
 use App\Domains\DigitalStory\Requests\ExtendStoryDurationRequest;
 use App\Domains\DigitalStory\Requests\SaveGuestListRequest;
 use App\Domains\DigitalStory\Requests\StoreDigitalStoryRequest;
@@ -122,6 +124,8 @@ class AdminStoryController extends Controller
             'fulfillmentStatuses' => StoryFulfillmentStatus::cases(),
             'loveLetterTemplates' => $templateRegistry->forType(StoryType::LOVE_LETTER),
             'weddingTemplates' => $templateRegistry->forType(StoryType::WEDDING_INVITATION),
+            'occasions' => StoryOccasion::ordered()->get(),
+            'occasionDateModes' => OccasionDateMode::cases(),
         ]);
     }
 
@@ -154,7 +158,7 @@ class AdminStoryController extends Controller
      */
     public function edit(DigitalStory $digitalStory, StoryTemplateRegistry $templateRegistry): View
     {
-        $digitalStory->load(['media', 'rsvps']);
+        $digitalStory->load(['occasion', 'media', 'rsvps']);
 
         return view('digital-story.admin.edit', [
             'story' => $digitalStory,
@@ -165,6 +169,8 @@ class AdminStoryController extends Controller
             'fulfillmentStatuses' => StoryFulfillmentStatus::cases(),
             'loveLetterTemplates' => $templateRegistry->forType(StoryType::LOVE_LETTER),
             'weddingTemplates' => $templateRegistry->forType(StoryType::WEDDING_INVITATION),
+            'occasions' => StoryOccasion::ordered()->get(),
+            'occasionDateModes' => OccasionDateMode::cases(),
         ]);
     }
 

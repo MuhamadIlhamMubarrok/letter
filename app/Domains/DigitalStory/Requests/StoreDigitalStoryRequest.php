@@ -63,6 +63,7 @@ class StoreDigitalStoryRequest extends FormRequest
             'fulfillment_status' => ['nullable', new Enum(StoryFulfillmentStatus::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
             'story_type' => ['required', new Enum(StoryType::class)],
+            'occasion_id' => ['nullable', 'integer', 'exists:story_occasions,id'],
             'duration_plan' => ['required', new Enum(StoryDurationPlan::class)],
             'theme' => ['required', new Enum(StoryTemplateTheme::class)],
             'title' => ['required', 'string', 'max:150'],
@@ -133,13 +134,14 @@ class StoreDigitalStoryRequest extends FormRequest
     {
         return [
             'story_type' => 'Tipe Cerita / Undangan',
+            'occasion_id' => 'Kategori Momen Surat',
             'duration_plan' => 'Paket Durasi Hosting',
             'theme' => 'Tema Desain',
             'title' => 'Judul Surat / Acara',
             'sender_name' => 'Nama Pengirim / Mempelai',
             'recipient_name' => 'Nama Penerima / Pasangan',
             'message' => 'Pesan Emosional / Surat Kenangan',
-            'event_date' => 'Tanggal Spesial / Acara',
+            'event_date' => 'Tanggal Momen / Acara',
             'audio_file' => 'File Musik Kenangan',
             'audio_url' => 'URL Musik Kenangan',
             'audio_title' => 'Judul Lagu Kenangan',

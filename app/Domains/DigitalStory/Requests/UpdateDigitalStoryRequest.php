@@ -61,6 +61,7 @@ class UpdateDigitalStoryRequest extends FormRequest
             'fulfillment_status' => ['sometimes', new Enum(StoryFulfillmentStatus::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
             'story_type' => ['sometimes', new Enum(StoryType::class)],
+            'occasion_id' => ['nullable', 'integer', 'exists:story_occasions,id'],
             'duration_plan' => ['sometimes', new Enum(StoryDurationPlan::class)],
             'status' => ['sometimes', new Enum(StoryStatus::class)],
             'theme' => ['sometimes', new Enum(StoryTemplateTheme::class)],
@@ -132,13 +133,14 @@ class UpdateDigitalStoryRequest extends FormRequest
     {
         return [
             'story_type' => 'Tipe Cerita / Undangan',
+            'occasion_id' => 'Kategori Momen Surat',
             'duration_plan' => 'Paket Durasi Hosting',
             'theme' => 'Tema Desain',
             'title' => 'Judul Surat / Acara',
             'sender_name' => 'Nama Pengirim / Mempelai',
             'recipient_name' => 'Nama Penerima / Pasangan',
             'message' => 'Pesan Emosional / Surat Kenangan',
-            'event_date' => 'Tanggal Spesial / Acara',
+            'event_date' => 'Tanggal Momen / Acara',
         ];
     }
 }

@@ -10,6 +10,7 @@
     <div
         x-data="{
             extendModalOpen: false,
+            extendSubmitting: false,
             currentStoryId: null,
             currentStoryTitle: '',
             currentPlan: '1_month',
@@ -56,7 +57,7 @@
                     return;
                 }
                 const lines = this.parsedGuests.map((g, idx) => `${idx + 1}. ${g}\n${this.getGuestUrl(g)}`);
-                navigator.clipboard.writeText(lines.join('\n\n')).then(() => {
+                window.majaCopyToClipboard(lines.join('\n\n'), () => {
                     this.guestCopiedToast = `📋 ${this.parsedGuests.length} link tamu berhasil disalin!`;
                     this.guestShowToast = true;
                     setTimeout(() => { this.guestShowToast = false; }, 2500);
@@ -69,7 +70,7 @@
                 }
                 const header = 'No\tNama Tamu\tLink Undangan Personal\n';
                 const rows = this.parsedGuests.map((g, idx) => `${idx + 1}\t${g}\t${this.getGuestUrl(g)}`).join('\n');
-                navigator.clipboard.writeText(header + rows).then(() => {
+                window.majaCopyToClipboard(header + rows, () => {
                     this.guestCopiedToast = `📑 Format Excel untuk ${this.parsedGuests.length} tamu berhasil disalin!`;
                     this.guestShowToast = true;
                     setTimeout(() => { this.guestShowToast = false; }, 2500);
@@ -87,6 +88,7 @@
                 this.currentStoryId = null;
             },
             deleteModalOpen: false,
+            deleteSubmitting: false,
             deleteStoryId: null,
             deleteStoryTitle: '',
             deleteStoryCode: '',
@@ -118,13 +120,11 @@
                 this.currentQrSvg = '';
             },
             copyToClipboard(text, label = 'Teks') {
-                if (navigator.clipboard) {
-                    navigator.clipboard.writeText(text).then(() => {
-                        this.copiedTextState = true;
-                        showToast(label + ' berhasil disalin!');
-                        setTimeout(() => this.copiedTextState = false, 2500);
-                    });
-                }
+                window.majaCopyToClipboard(text, () => {
+                    this.copiedTextState = true;
+                    this.showToast(label + ' berhasil disalin!');
+                    setTimeout(() => this.copiedTextState = false, 2500);
+                });
             }
         }"
         class="space-y-6"
@@ -157,7 +157,7 @@
                     </a>
                     <a href="{{ route('admin.digital-stories.templates') }}" class="touch-target inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-night-bg hover:bg-white/10 text-cream font-semibold text-xs sm:text-sm border border-border-subtle transition active:scale-95">
                         <i class="fa-solid fa-palette text-accent"></i>
-                        <span class="hidden sm:inline">8 Katalog Template</span>
+                        <span class="hidden sm:inline">9 Katalog Template</span>
                         <span class="sm:hidden">Template</span>
                     </a>
                 </div>
@@ -391,11 +391,15 @@
                                     @else
                                         <button
                                             type="button"
-                                            @click="openQrModal('{{ addslashes($story->title) }}', '{{ $story->order_code ?? $story->slug }}', '{{ $story->getPublicUrl() }}', '{{ $story->getPrintCardUrl() }}', '{{ addslashes(str_replace(["\r", "\n"], '', $story->generateQrSvg())) }}')"
+                                            data-title="{{ $story->title }}"
+                                            data-code="{{ $story->order_code ?? $story->slug }}"
+                                            data-public-url="{{ $story->getPublicUrl() }}"
+                                            data-print-url="{{ $story->getPrintCardUrl() }}"
+                                            @click="openQrModal($event.currentTarget.dataset.title, $event.currentTarget.dataset.code, $event.currentTarget.dataset.publicUrl, $event.currentTarget.dataset.printUrl, $event.currentTarget.querySelector('.qr-svg-box').innerHTML)"
                                             class="w-10 h-10 rounded-xl bg-white p-1 shadow-sm border border-white/20 shrink-0 hover:scale-110 transition-transform cursor-pointer"
                                             title="Klik untuk pratinjau & salin QR Code Kartu Buket"
                                         >
-                                            <div class="w-full h-full flex items-center justify-center overflow-hidden">
+                                            <div class="qr-svg-box w-full h-full flex items-center justify-center overflow-hidden">
                                                 {!! $story->generateQrSvg() !!}
                                             </div>
                                         </button>
@@ -489,7 +493,12 @@
                                         <!-- Generator Undangan Personal / Tamu (Khusus Wedding) -->
                                         <button
                                             type="button"
-                                            @click="openGuestModal('{{ $story->id }}', '{{ addslashes($story->title) }}', '{{ $story->slug }}', '{{ addslashes($story->sender_name . ' & ' . $story->recipient_name) }}', '{{ addslashes(implode("\n", $story->getGuestList())) }}')"
+                                            data-id="{{ $story->id }}"
+                                            data-title="{{ $story->title }}"
+                                            data-slug="{{ $story->slug }}"
+                                            data-mempelai="{{ $story->sender_name . ' & ' . $story->recipient_name }}"
+                                            data-guests="{{ implode("\n", $story->getGuestList()) }}"
+                                            @click="openGuestModal($event.currentTarget.dataset.id, $event.currentTarget.dataset.title, $event.currentTarget.dataset.slug, $event.currentTarget.dataset.mempelai, $event.currentTarget.dataset.guests)"
                                             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 hover:text-emerald-200 border border-emerald-600/70 transition text-xs font-mono font-semibold"
                                             title="Generator Link Tamu Personal & Salin Masal (Tanpa Barcode)"
                                         >
@@ -540,7 +549,10 @@
                                     <!-- Extend Duration -->
                                     <button
                                         type="button"
-                                        @click="openExtendModal('{{ $story->id }}', '{{ addslashes($story->title) }}', '{{ $story->duration_plan?->value ?? '1_month' }}')"
+                                        data-id="{{ $story->id }}"
+                                        data-title="{{ $story->title }}"
+                                        data-plan="{{ $story->duration_plan?->value ?? '1_month' }}"
+                                        @click="openExtendModal($event.currentTarget.dataset.id, $event.currentTarget.dataset.title, $event.currentTarget.dataset.plan)"
                                         class="p-2 rounded-lg bg-night-bg hover:bg-white/10 text-neutral-300 hover:text-cream border border-border-subtle transition text-xs"
                                         title="Perpanjang Masa Aktif"
                                     >
@@ -594,11 +606,15 @@
                             @else
                                 <button
                                     type="button"
-                                    @click="openQrModal('{{ addslashes($story->title) }}', '{{ $story->order_code ?? $story->slug }}', '{{ $story->getPublicUrl() }}', '{{ $story->getPrintCardUrl() }}', '{{ addslashes(str_replace(["\r", "\n"], '', $story->generateQrSvg())) }}')"
+                                    data-title="{{ $story->title }}"
+                                    data-code="{{ $story->order_code ?? $story->slug }}"
+                                    data-public-url="{{ $story->getPublicUrl() }}"
+                                    data-print-url="{{ $story->getPrintCardUrl() }}"
+                                    @click="openQrModal($event.currentTarget.dataset.title, $event.currentTarget.dataset.code, $event.currentTarget.dataset.publicUrl, $event.currentTarget.dataset.printUrl, $event.currentTarget.querySelector('.qr-svg-box').innerHTML)"
                                     class="w-10 h-10 rounded-xl bg-white p-1 shrink-0 cursor-pointer"
                                     title="QR Code Kartu Buket"
                                 >
-                                    <div class="w-full h-full flex items-center justify-center overflow-hidden">
+                                    <div class="qr-svg-box w-full h-full flex items-center justify-center overflow-hidden">
                                         {!! $story->generateQrSvg() !!}
                                     </div>
                                 </button>
@@ -659,7 +675,12 @@
 
                             <button
                                 type="button"
-                                @click="openGuestModal('{{ $story->id }}', '{{ addslashes($story->title) }}', '{{ $story->slug }}', '{{ addslashes($story->sender_name . ' & ' . $story->recipient_name) }}', '{{ addslashes(implode("\n", $story->getGuestList())) }}')"
+                                data-id="{{ $story->id }}"
+                                data-title="{{ $story->title }}"
+                                data-slug="{{ $story->slug }}"
+                                data-mempelai="{{ $story->sender_name . ' & ' . $story->recipient_name }}"
+                                data-guests="{{ implode("\n", $story->getGuestList()) }}"
+                                @click="openGuestModal($event.currentTarget.dataset.id, $event.currentTarget.dataset.title, $event.currentTarget.dataset.slug, $event.currentTarget.dataset.mempelai, $event.currentTarget.dataset.guests)"
                                 class="p-2 rounded-lg bg-emerald-950/60 text-emerald-300 border border-emerald-700/60 text-xs"
                                 title="Generator Link Tamu Personal"
                             >
@@ -801,7 +822,7 @@
                     </button>
                 </div>
 
-                <form :action="'/admin/digital-stories/' + currentStoryId + '/extend'" method="POST" class="space-y-4">
+                <form :action="'{{ url('/admin/digital-stories') }}/' + currentStoryId + '/extend'" method="POST" @submit="extendSubmitting = true" class="space-y-4">
                     @csrf
                     <div>
                         <p class="text-xs text-neutral-300 mb-1" x-text="currentStoryTitle"></p>
@@ -828,9 +849,10 @@
                         </button>
                         <button
                             type="submit"
-                            class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-cream text-xs font-mono font-semibold transition"
+                            :disabled="extendSubmitting"
+                            class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-cream text-xs font-mono font-semibold transition disabled:opacity-50 cursor-pointer"
                         >
-                            Simpan Perpanjangan
+                            <span x-text="extendSubmitting ? 'Menyimpan...' : 'Simpan Perpanjangan'">Simpan Perpanjangan</span>
                         </button>
                     </div>
                 </form>
@@ -919,7 +941,7 @@
                     <div class="flex items-center justify-between text-xs">
                         <span class="font-mono text-neutral-400">Pratinjau Link Dihasilkan:</span>
                         <a
-                            :href="'/admin/digital-stories/' + guestStoryId + '/guests'"
+                            :href="'{{ url('/admin/digital-stories') }}/' + guestStoryId + '/guests'"
                             target="_blank"
                             class="text-accent hover:underline font-mono text-[11px] flex items-center gap-1"
                         >
@@ -938,7 +960,7 @@
                                 <div class="flex items-center gap-1 shrink-0">
                                     <button
                                         type="button"
-                                        @click="navigator.clipboard.writeText(getGuestUrl(g)); guestCopiedToast = '✅ Link ' + g + ' tersalin!'; guestShowToast = true; setTimeout(() => guestShowToast = false, 2000);"
+                                        @click="window.majaCopyToClipboard(getGuestUrl(g), () => { guestCopiedToast = '✅ Link ' + g + ' tersalin!'; guestShowToast = true; setTimeout(() => guestShowToast = false, 2000); })"
                                         class="p-1.5 rounded-lg bg-night-surface hover:bg-white/10 text-neutral-300 hover:text-cream border border-border-subtle text-xs transition"
                                         title="Salin Link"
                                     >
@@ -1019,7 +1041,7 @@
                     </div>
                 </div>
 
-                <form :action="deleteActionUrl" method="POST" class="flex items-center justify-end gap-2.5 pt-3 border-t border-border-subtle">
+                <form :action="deleteActionUrl" method="POST" @submit="deleteSubmitting = true" class="flex items-center justify-end gap-2.5 pt-3 border-t border-border-subtle">
                     @csrf
                     @method('DELETE')
                     <button
@@ -1031,10 +1053,11 @@
                     </button>
                     <button
                         type="submit"
-                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-mono text-xs font-bold transition shadow-lg shadow-rose-600/30 flex items-center gap-1.5 cursor-pointer active:scale-95"
+                        :disabled="deleteSubmitting"
+                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-mono text-xs font-bold transition shadow-lg shadow-rose-600/30 flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-50"
                     >
                         <i class="fa-solid fa-trash-can text-xs"></i>
-                        <span>Ya, Hapus Pesanan</span>
+                        <span x-text="deleteSubmitting ? 'Menghapus...' : 'Ya, Hapus Pesanan'">Ya, Hapus Pesanan</span>
                     </button>
                 </form>
             </div>

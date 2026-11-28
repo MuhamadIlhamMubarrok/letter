@@ -13,6 +13,7 @@ use App\Domains\DigitalStory\Enums\StoryTemplateTheme;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
+use App\Domains\DigitalStory\Models\StoryOccasion;
 use App\Domains\DigitalStory\Templates\StoryTemplateRegistry;
 use Carbon\Carbon;
 use DomainException;
@@ -144,6 +145,18 @@ class CreateStoryAction
                 ];
             }
 
+            // Resolve occasion category for love letters (snapshot stored in metadata for resilience)
+            $occasion = null;
+            if ($storyType === StoryType::LOVE_LETTER) {
+                $occasion = ! empty($payload['occasion_id'])
+                    ? StoryOccasion::find((int) $payload['occasion_id'])
+                    : (StoryOccasion::where('is_default', true)->first() ?? StoryOccasion::ordered()->first());
+
+                if ($occasion) {
+                    $metadata['occasion'] = $occasion->toSnapshotArray();
+                }
+            }
+
             // Audio trimming cut settings
             if (isset($payload['audio_start_sec']) && $payload['audio_start_sec'] !== '') {
                 $metadata['audio_start_sec'] = (float) $payload['audio_start_sec'];
@@ -175,6 +188,7 @@ class CreateStoryAction
             $story->template_key = $templateKey;
             $story->slug = $slug;
             $story->story_type = $storyType;
+            $story->occasion_id = $occasion?->id;
             $story->duration_plan = $durationPlan;
             $story->status = StoryStatus::ACTIVE;
             $story->theme = $theme;

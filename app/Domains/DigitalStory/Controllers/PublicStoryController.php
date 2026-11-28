@@ -26,7 +26,7 @@ class PublicStoryController extends Controller
     public function show(Request $request, string $slug, StoryTemplateRegistry $templateRegistry): View|Response
     {
         $story = DigitalStory::where('slug', $slug)
-            ->with(['media', 'rsvps' => fn ($q) => $q->latest()->limit(50)])
+            ->with(['occasion', 'media', 'rsvps' => fn ($q) => $q->latest()->limit(50)])
             ->firstOrFail();
 
         // Graceful expiration view if time has expired

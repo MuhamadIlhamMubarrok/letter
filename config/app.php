@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'admin_secret_path' => env('ADMIN_SECRET_PATH', 'portal-rahasia-florist'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

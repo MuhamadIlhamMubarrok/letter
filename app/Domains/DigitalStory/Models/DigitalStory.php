@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
@@ -35,6 +36,7 @@ class DigitalStory extends Model
         'template_key',
         'slug',
         'story_type',
+        'occasion_id',
         'duration_plan',
         'status',
         'theme',
@@ -67,6 +69,35 @@ class DigitalStory extends Model
         'metadata' => 'array',
         'views_count' => 'integer',
     ];
+
+    /**
+     * Occasion category for digital letters.
+     *
+     * @return BelongsTo<StoryOccasion, $this>
+     */
+    public function occasion(): BelongsTo
+    {
+        return $this->belongsTo(StoryOccasion::class, 'occasion_id');
+    }
+
+    /**
+     * Resolve effective occasion configuration (live record -> metadata snapshot -> legacy fallback).
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvedOccasion(): array
+    {
+        if ($this->occasion) {
+            return $this->occasion->toSnapshotArray();
+        }
+
+        $snapshot = $this->metadata['occasion'] ?? null;
+        if (is_array($snapshot) && ! empty($snapshot)) {
+            return array_merge(StoryOccasion::legacyRomanticFallback(), $snapshot);
+        }
+
+        return StoryOccasion::legacyRomanticFallback();
+    }
 
     /**
      * Media relations (Polaroid photos).

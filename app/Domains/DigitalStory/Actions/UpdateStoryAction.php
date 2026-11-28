@@ -13,6 +13,7 @@ use App\Domains\DigitalStory\Enums\StoryTemplateTheme;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
+use App\Domains\DigitalStory\Models\StoryOccasion;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\UploadedFile;
@@ -180,6 +181,18 @@ class UpdateStoryAction
 
                 $metadata['holy_verse_text'] = $payload['holy_verse_text'] ?? ($metadata['holy_verse_text'] ?? null);
                 $metadata['holy_verse_source'] = $payload['holy_verse_source'] ?? ($metadata['holy_verse_source'] ?? null);
+            }
+
+            if ($story->story_type === StoryType::LOVE_LETTER && array_key_exists('occasion_id', $payload)) {
+                if (! empty($payload['occasion_id'])) {
+                    $occasion = StoryOccasion::find((int) $payload['occasion_id']);
+                    $story->occasion_id = $occasion?->id;
+                    if ($occasion) {
+                        $metadata['occasion'] = $occasion->toSnapshotArray();
+                    }
+                } else {
+                    $story->occasion_id = null;
+                }
             }
 
             if (array_key_exists('audio_start_sec', $payload)) {

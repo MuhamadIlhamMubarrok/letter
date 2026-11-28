@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\DigitalStory\Actions\CreateStoryAction;
 use App\Domains\DigitalStory\Actions\ExtendStoryDurationAction;
 use App\Domains\DigitalStory\Actions\GenerateStoryQrCodeAction;
+use App\Domains\DigitalStory\Enums\OccasionDateMode;
 use App\Domains\DigitalStory\Enums\StoryDurationPlan;
 use App\Domains\DigitalStory\Enums\StoryFulfillmentStatus;
 use App\Domains\DigitalStory\Enums\StoryStatus;
@@ -15,6 +16,7 @@ use App\Domains\DigitalStory\Enums\StoryTemplateTheme;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
+use App\Domains\DigitalStory\Models\StoryOccasion;
 use App\Domains\DigitalStory\Models\StoryRsvp;
 use App\Domains\DigitalStory\Templates\StoryTemplateRegistry;
 use App\Domains\Auth\Models\User;
@@ -878,5 +880,226 @@ class DigitalStoryTest extends TestCase
         $this->assertEquals(180.0, $story->audio_end_sec);
         $this->assertEquals('01:00', $story->audio_start_formatted);
         $this->assertEquals('03:00', $story->audio_end_formatted);
+    }
+
+    /**
+     * Test love letter photo section is optional: hidden when no photos exist, shown when photos exist, and demo still shows sample photos.
+     */
+    public function test_love_letter_photo_section_is_optional(): void
+    {
+        $user = User::factory()->create();
+
+        // 1. Store love letter via HTTP endpoint without uploading any photos
+        $storeResponse = $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE->value,
+            'title' => 'Surat Cinta Tanpa Foto',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Nadia',
+            'message' => 'Meskipun tanpa foto, surat ini penuh ketulusan untukmu.',
+        ]);
+        $storeResponse->assertRedirect();
+
+        $storyWithoutPhotos = DigitalStory::where('title', 'Surat Cinta Tanpa Foto')->with('media')->firstOrFail();
+        $this->assertCount(0, $storyWithoutPhotos->media);
+
+        // 2. Verify all love-letter templates hide the photo section when no photos exist
+        $loveLetterTemplates = [
+            StoryTemplateKey::ONLINE_LOVE_LETTER,
+            StoryTemplateKey::VINTAGE_ENVELOPE,
+            StoryTemplateKey::MIDNIGHT_ROSE,
+            StoryTemplateKey::RETRO_POLAROID,
+            StoryTemplateKey::MINIMALIST_AESTHETIC,
+        ];
+
+        foreach ($loveLetterTemplates as $tpl) {
+            $storyWithoutPhotos->update(['template_key' => $tpl]);
+
+            $response = $this->get(route('story.public.show', ['slug' => $storyWithoutPhotos->slug]));
+            $response->assertStatus(200);
+            $response->assertSee('Surat Cinta Tanpa Foto');
+            $response->assertSee('Meskipun tanpa foto, surat ini penuh ketulusan untukmu.');
+            $response->assertDontSee('Foto Kita & Catatan Rahasia', false);
+            $response->assertDontSee('Koleksi Kenangan Manis', false);
+            $response->assertDontSee('class="flip-card', false);
+            $response->assertDontSee('images.unsplash.com/photo-1518895949257', false);
+        }
+
+        // 3. Upload a photo via update endpoint and verify photo section is displayed
+        $updateWithPhoto = $this->actingAs($user)->put(route('admin.digital-stories.update', $storyWithoutPhotos), [
+            'title' => 'Surat Cinta Dengan Foto',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Nadia',
+            'message' => 'Kini surat ini dilengkapi satu foto kenangan spesial.',
+            'new_photos' => [UploadedFile::fake()->image('kenangan.jpg', 800, 800)],
+        ]);
+        $updateWithPhoto->assertRedirect(route('admin.digital-stories.index'));
+
+        $storyWithoutPhotos->refresh();
+        $storyWithoutPhotos->load('media');
+        $this->assertCount(1, $storyWithoutPhotos->media);
+
+        $responseWithPhoto = $this->get(route('story.public.show', ['slug' => $storyWithoutPhotos->slug]));
+        $responseWithPhoto->assertStatus(200);
+        $responseWithPhoto->assertSee('Foto Kita & Catatan Rahasia', false);
+        $responseWithPhoto->assertSee('Koleksi Kenangan Manis', false);
+        $responseWithPhoto->assertSee('class="flip-card', false);
+        $responseWithPhoto->assertSee($storyWithoutPhotos->media->first()->file_url, false);
+
+        // 4. Delete the photo and verify photo section disappears again
+        $photoId = $storyWithoutPhotos->media->first()->id;
+        $this->actingAs($user)->put(route('admin.digital-stories.update', $storyWithoutPhotos), [
+            'title' => 'Surat Cinta Dengan Foto',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Nadia',
+            'message' => 'Kini surat ini kembali tanpa foto.',
+            'delete_photos' => [$photoId],
+        ])->assertRedirect(route('admin.digital-stories.index'));
+
+        $responseAfterDelete = $this->get(route('story.public.show', ['slug' => $storyWithoutPhotos->slug]));
+        $responseAfterDelete->assertStatus(200);
+        $responseAfterDelete->assertDontSee('Foto Kita & Catatan Rahasia', false);
+        $responseAfterDelete->assertDontSee('class="flip-card', false);
+
+        // 5. Verify live template demo preview still displays demo photos
+        $demoResponse = $this->get(route('story.public.preview', ['templateKey' => StoryTemplateKey::ONLINE_LOVE_LETTER->value]));
+        $demoResponse->assertStatus(200);
+        $demoResponse->assertSee('Foto Kita & Catatan Rahasia', false);
+    }
+
+    /**
+     * Test admin can add and delete letter occasion categories, and existing stories preserve their snapshot.
+     */
+    public function test_admin_can_create_update_and_delete_story_occasions(): void
+    {
+        $user = User::factory()->create();
+
+        // Default seeded occasions exist and admin views render cleanly without leaked JS
+        $this->assertGreaterThanOrEqual(5, StoryOccasion::count());
+        $this->assertDatabaseHas('story_occasions', ['slug' => 'wisuda-kelulusan']);
+        $this->assertDatabaseHas('story_occasions', ['slug' => 'kelahiran-bayi']);
+
+        $createPage = $this->actingAs($user)->get(route('admin.digital-stories.create'));
+        $createPage->assertStatus(200);
+        $createPage->assertSee('x-data="majaOccasionSelector(', false);
+        $createPage->assertDontSee('meta[name=\"csrf-token\"]', false);
+
+        $occasionsPage = $this->actingAs($user)->get(route('admin.occasions.index'));
+        $occasionsPage->assertStatus(200);
+        $occasionsPage->assertSee('x-data="majaOccasionManager(', false);
+        $occasionsPage->assertDontSee('meta[name=\\"csrf-token\\"]', false);
+
+        // Create new custom occasion via JSON endpoint
+        $createRes = $this->actingAs($user)->postJson(route('admin.occasions.store'), [
+            'name' => 'Hari Ibu',
+            'icon' => '💐',
+            'date_label' => 'Tanggal Hari Ibu (Opsional)',
+            'date_mode' => OccasionDateMode::DATE_BADGE->value,
+            'date_badge_prefix' => '💐 Spesial Hari Ibu',
+            'greeting_badge' => '💐 Selamat Hari Ibu! 💐',
+            'greeting_subtitle' => 'Terima kasih atas doa dan kasih sayangmu sepanjang masa.',
+            'show_romantic_extras' => false,
+        ]);
+
+        $createRes->assertStatus(201)->assertJsonPath('success', true);
+        $occasionId = (int) $createRes->json('occasion.id');
+
+        $this->assertDatabaseHas('story_occasions', [
+            'id' => $occasionId,
+            'name' => 'Hari Ibu',
+            'show_romantic_extras' => false,
+        ]);
+
+        // Create a digital story linked to that custom occasion
+        $storyRes = $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'occasion_id' => $occasionId,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::RUSTIC_BOTANICAL->value,
+            'title' => 'Untuk Bunda Tercinta',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Bunda',
+            'message' => 'Terima kasih selalu menjadi rumah terbaik bagi kami.',
+            'event_date' => '2026-12-22',
+        ]);
+        $storyRes->assertRedirect();
+
+        $story = DigitalStory::where('title', 'Untuk Bunda Tercinta')->firstOrFail();
+        $this->assertEquals($occasionId, $story->occasion_id);
+
+        // Delete the occasion category
+        $deleteRes = $this->actingAs($user)->deleteJson(route('admin.occasions.destroy', $occasionId));
+        $deleteRes->assertOk()->assertJsonPath('success', true);
+        $this->assertDatabaseMissing('story_occasions', ['id' => $occasionId]);
+
+        // Story retains its snapshot and still renders without romantic mini-game
+        $story->refresh();
+        $this->assertNull($story->occasion_id);
+
+        $publicRes = $this->get(route('story.public.show', ['slug' => $story->slug]));
+        $publicRes->assertStatus(200);
+        $publicRes->assertSee('Selamat Hari Ibu!', false);
+        $publicRes->assertSee('Spesial Hari Ibu', false);
+        $publicRes->assertDontSee('Kamu sayang sama aku gak?', false);
+        $publicRes->assertDontSee('3 Kupon Cinta Resmi', false);
+    }
+
+    /**
+     * Test non-romantic occasions (graduation, newborn) and empty event_date render appropriately.
+     */
+    public function test_letter_adapts_date_and_copy_to_occasion_category(): void
+    {
+        $user = User::factory()->create();
+        $wisuda = StoryOccasion::where('slug', 'wisuda-kelulusan')->firstOrFail();
+        $kelahiran = StoryOccasion::where('slug', 'kelahiran-bayi')->firstOrFail();
+
+        // 1. Graduation with date
+        $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'occasion_id' => $wisuda->id,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::MODERN_EMERALD->value,
+            'title' => 'Selamat Wisuda S.Kom',
+            'sender_name' => 'Teman Seperjuangan',
+            'recipient_name' => 'Nadia',
+            'message' => 'Selamat atas gelar barunya, semoga ilmunya berkah!',
+            'event_date' => '2026-11-28',
+        ])->assertRedirect();
+
+        $gradStory = DigitalStory::where('title', 'Selamat Wisuda S.Kom')->firstOrFail();
+        $gradView = $this->get(route('story.public.show', ['slug' => $gradStory->slug]));
+        $gradView->assertStatus(200);
+        $gradView->assertSee('Happy Graduation!', false);
+        $gradView->assertSee('Momen Wisuda', false);
+        $gradView->assertSee('Rayakan Momen Ini', false);
+        $gradView->assertDontSee('Aku Masih Naksir Kamu', false);
+        $gradView->assertDontSee('Bebas Ngambek 24 Jam', false);
+
+        // 2. Newborn birth without date -> no 520-day fallback pill shown
+        $this->actingAs($user)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'occasion_id' => $kelahiran->id,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH->value,
+            'theme' => StoryTemplateTheme::RUSTIC_BOTANICAL->value,
+            'title' => 'Selamat Datang Baby Kenzo',
+            'sender_name' => 'Keluarga Besar',
+            'recipient_name' => 'Baby Kenzo',
+            'message' => 'Semoga tumbuh sehat dan bahagia selalu.',
+            'event_date' => '',
+        ])->assertRedirect();
+
+        $babyStory = DigitalStory::where('title', 'Selamat Datang Baby Kenzo')->firstOrFail();
+        $this->assertNull($babyStory->event_date);
+
+        $babyView = $this->get(route('story.public.show', ['slug' => $babyStory->slug]));
+        $babyView->assertStatus(200);
+        $babyView->assertSee('Selamat Datang Buah Hati!', false);
+        $babyView->assertDontSee('520 Hari', false);
+        $babyView->assertDontSee('Aku Masih Naksir Kamu', false);
     }
 }

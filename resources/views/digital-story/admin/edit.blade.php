@@ -31,14 +31,6 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <a
-                    href="{{ route('admin.digital-stories.guests', $story) }}"
-                    class="px-3.5 py-2 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-700/60 font-mono text-xs font-bold transition shadow-sm flex items-center gap-1.5"
-                    title="Generator Link Tamu Undangan Personal"
-                >
-                    <i class="fa-solid fa-users-viewfinder text-emerald-400"></i>
-                    <span>Tamu Personal</span>
-                </a>
                 @if($story->customer_phone)
                     <a
                         href="{{ $story->getWhatsAppFollowUpUrl() }}"
@@ -220,73 +212,19 @@
                 </div>
             </div>
 
-            <!-- Content Details (Khusus Love Letter) -->
-            <div
-                x-show="storyType === 'love_letter'"
-                class="bg-night-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-xl space-y-4"
-            >
-                <div class="flex items-center gap-2 border-b border-border-subtle pb-3">
-                    <i class="fa-solid fa-heart text-accent"></i>
-                    <h2 class="font-heading text-lg font-bold text-cream">Data Surat Cinta &amp; Kenangan</h2>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Nama Penerima *</label>
-                        <input
-                            type="text"
-                            name="recipient_name"
-                            value="{{ old('recipient_name', $story->recipient_name) }}"
-                            :required="storyType === 'love_letter'"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2 text-xs text-cream focus:outline-none focus:border-primary"
-                        >
-                    </div>
-
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Nama Pemesan / Pengirim *</label>
-                        <input
-                            type="text"
-                            name="sender_name"
-                            value="{{ old('sender_name', $story->sender_name) }}"
-                            :required="storyType === 'love_letter'"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2 text-xs text-cream focus:outline-none focus:border-primary"
-                        >
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Judul Cerita *</label>
-                        <input
-                            type="text"
-                            name="title"
-                            value="{{ old('title', $story->title) }}"
-                            :required="storyType === 'love_letter'"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2 text-xs text-cream focus:outline-none focus:border-primary"
-                        >
-                    </div>
-
-                    <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Tanggal Spesial</label>
-                        <input
-                            type="datetime-local"
-                            name="event_date"
-                            value="{{ old('event_date', $story->event_date ? $story->event_date->format('Y-m-d\TH:i') : '') }}"
-                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2 text-xs text-cream focus:outline-none focus:border-primary"
-                        >
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Isi Pesan Surat Cinta *</label>
-                    <textarea
-                        name="message"
-                        rows="6"
-                        :required="storyType === 'love_letter'"
-                        class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-3 text-xs text-cream leading-relaxed focus:outline-none focus:border-primary"
-                    >{{ old('message', $story->message) }}</textarea>
-                </div>
-            </div>
+            <!-- Content Details (Khusus Surat Digital) -->
+            <x-story.occasion-selector
+                :occasions="$occasions"
+                :dateModes="$occasionDateModes"
+                :initialOccasionId="old('occasion_id', $story->occasion_id)"
+                :initialEventDate="old('event_date', $story->event_date ? $story->event_date->format('Y-m-d') : '')"
+                :initialTitle="old('title', $story->title)"
+                :initialRecipientName="old('recipient_name', $story->recipient_name)"
+                :initialSenderName="old('sender_name', $story->sender_name)"
+                :initialMessage="old('message', $story->message)"
+                :fallbackOccasion="$story->resolvedOccasion()"
+                :stepLabel="null"
+            />
 
             <!-- WEDDING INVITATION SPECIALIZED SECTIONS (KHUSUS UNDANGAN PERNIKAHAN) -->
             @php
@@ -316,6 +254,7 @@
                                 type="text"
                                 name="title"
                                 value="{{ old('title', $story->title) }}"
+                                :disabled="storyType !== 'wedding_invitation'"
                                 class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream focus:outline-none focus:border-primary"
                             >
                         </div>
@@ -325,6 +264,7 @@
                                 type="datetime-local"
                                 name="event_date"
                                 value="{{ old('event_date', $story->event_date ? $story->event_date->format('Y-m-d\TH:i') : '') }}"
+                                :disabled="storyType !== 'wedding_invitation'"
                                 class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream focus:outline-none focus:border-primary"
                             >
                         </div>
@@ -748,6 +688,7 @@
                         <textarea
                             name="message"
                             rows="4"
+                            :disabled="storyType !== 'wedding_invitation'"
                             class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-3 text-xs text-cream focus:outline-none focus:border-primary leading-relaxed"
                         >{{ old('message', $story->message) }}</textarea>
                     </div>
@@ -785,7 +726,7 @@
             <div class="bg-night-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
                 <div class="flex items-center gap-2 border-b border-border-subtle pb-3">
                     <i class="fa-solid fa-cloud-arrow-up text-accent"></i>
-                    <h2 class="font-heading text-lg font-bold text-cream">Unggah Foto Polaroid Tambahan</h2>
+                    <h2 class="font-heading text-lg font-bold text-cream">Unggah Foto Polaroid Tambahan <span class="font-mono text-xs font-normal text-neutral-400">(Opsional)</span></h2>
                 </div>
                 <p class="text-[11px] font-mono text-emerald-400/90 flex items-center gap-1.5">
                     <i class="fa-solid fa-bolt text-accent"></i>
