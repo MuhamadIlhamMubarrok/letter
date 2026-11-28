@@ -1,67 +1,72 @@
-<x-layouts.client title="500 — Kendala Sistem Studio | Maja Flower">
-    <section class="min-h-[75vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <!-- Botanical Ambient Background Glow -->
-        <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-40 dark:opacity-20">
-            <div class="w-96 h-96 rounded-full bg-secondary/20 blur-3xl"></div>
-            <div class="w-80 h-80 rounded-full bg-primary/20 blur-3xl -ml-20"></div>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>500 — Kendala Sistem Studio | Maja Flower</title>
+
+    <link rel="icon" type="image/png" href="{{ asset('general/logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="bg-night-bg text-cream font-body antialiased min-h-screen flex items-center justify-center p-4 selection:bg-primary selection:text-cream relative overflow-hidden">
+    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    @php
+        $whatsappNumber = '6285882119900';
+        try {
+            $whatsappNumber = (string) config('app.support_whatsapp', '6285882119900');
+        } catch (\Throwable) {
+            $whatsappNumber = '6285882119900';
+        }
+    @endphp
+
+    <div class="relative z-10 max-w-lg w-full text-center space-y-6 bg-night-surface border border-night-border p-6 xs:p-8 sm:p-10 rounded-3xl shadow-2xl">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/20 border border-primary/30 text-3xl font-heading text-cream mx-auto">
+            500
         </div>
 
-        <div class="max-w-2xl mx-auto text-center relative z-10 space-y-8">
-            <!-- Botanical Flower Emblem & 500 Badge -->
-            <div class="flex flex-col items-center justify-center">
-                <div class="relative inline-block mb-3">
-                    <div
-                        class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-cream-light dark:bg-night-card p-4 shadow-xl border-2 border-primary/20 dark:border-night-border flex items-center justify-center">
-                        <img src="{{ asset('general/logo.png') }}" alt="Maja Flower Logo"
-                            class="h-full w-auto object-contain">
-                    </div>
-                    <span
-                        class="absolute -bottom-1 -right-1 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-600 text-cream shadow-md">
-                        500
-                    </span>
-                </div>
-                <span
-                    class="font-mono text-xs uppercase tracking-widest text-secondary-dark dark:text-accent font-semibold">
-                    Atelier Maja Flower • Kendala Teknis Sementara
-                </span>
-            </div>
-
-            <!-- Poetic Headline & Explanation -->
-            <div class="space-y-3">
-                <h1
-                    class="font-heading text-3xl sm:text-4xl md:text-5xl font-normal text-dark dark:text-cream leading-tight">
-                    Taman Kami Sedang Ditata Ulang, <br />
-                    <span class="italic font-serif text-primary dark:text-accent font-medium">Harap Bersabar Sejenak.</span>
-                </h1>
-                <p
-                    class="text-xs sm:text-sm text-dark/75 dark:text-cream/75 font-body max-w-lg mx-auto leading-relaxed">
-                    Sistem server kami sedang mengalami kendala sementara saat memproses permintaan Anda. Tim teknis atelier kami sedang berupaya memulihkannya sesegera mungkin.
-                </p>
-            </div>
-
-            <!-- Navigation Buttons -->
-            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <a href="{{ route('home') }}"
-                    class="px-6 py-3 rounded-full bg-primary hover:bg-primary-dark text-cream text-xs font-semibold font-body shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer">
-                    <span>← Kembali ke Beranda</span>
-                </a>
-                <a href="{{ route('catalog.index') }}"
-                    class="px-6 py-3 rounded-full bg-white dark:bg-night-card text-dark dark:text-cream hover:bg-cream dark:hover:bg-white/10 border border-dark/15 dark:border-night-border text-xs font-semibold font-body shadow-xs transition flex items-center gap-2 cursor-pointer">
-                    <span>💐 Katalog Koleksi</span>
-                </a>
-                <a href="https://wa.me/{{ setting('whatsapp_number', '6285882119900') }}?text={{ urlencode('Halo Florist Maja Flower, saya mengalami kendala teknis (Error 500) pada website saat ingin melakukan pemesanan.') }}"
-                    target="_blank"
-                    class="px-5 py-3 rounded-full bg-secondary/10 dark:bg-accent/15 text-secondary-dark dark:text-accent hover:bg-secondary/20 text-xs font-semibold font-mono border border-secondary/20 dark:border-accent/30 transition flex items-center gap-2 cursor-pointer">
-                    <span>💬 Hubungi Florist via WhatsApp</span>
-                </a>
-            </div>
-
-            <!-- Botanical Quote Footer -->
-            <div class="pt-6 border-t border-dark/10 dark:border-night-border">
-                <p class="font-serif italic text-xs text-dark/50 dark:text-cream/50">
-                    "Kecantikan bunga butuh waktu untuk mekar sempurna, begitu pula dedikasi kami dalam melayani Anda." — Maja Flower Studio
-                </p>
-            </div>
+        <div class="space-y-2">
+            <h1 class="font-heading text-2xl sm:text-3xl text-cream font-semibold">
+                Sistem Sedang Merawat Kelopak
+            </h1>
+            <p class="text-sm font-body text-cream/75 leading-relaxed">
+                Maaf, terjadi kendala teknis di server kami saat memproses permintaan Anda. Tim Maja Flower sedang menanganinya agar halaman kembali normal.
+            </p>
         </div>
-    </section>
-</x-layouts.client>
+
+        <div class="p-4 rounded-2xl bg-night-bg/60 border border-night-border text-left space-y-1">
+            <p class="text-xs font-mono font-semibold uppercase tracking-wider text-accent">
+                Apa yang bisa Anda lakukan?
+            </p>
+            <p class="text-xs font-body text-cream/70 leading-relaxed">
+                Coba muat ulang halaman beberapa saat lagi, atau hubungi tim studio kami jika masalah berlanjut.
+            </p>
+        </div>
+
+        <div class="flex flex-col xs:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+            <a href="{{ route('home') }}"
+                class="w-full xs:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary hover:bg-primary-dark text-cream text-xs font-mono font-semibold uppercase tracking-wider transition shadow-md">
+                &larr; Kembali ke Beranda
+            </a>
+
+            <a href="https://wa.me/{{ $whatsappNumber }}?text={{ urlencode('Halo Studio Maja Flower, saya mengalami kendala teknis (Error 500) saat membuka halaman.') }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full xs:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-night-bg hover:bg-night-card text-cream border border-night-border text-xs font-mono font-semibold uppercase tracking-wider transition">
+                Hubungi Studio via WhatsApp
+            </a>
+        </div>
+
+        <div class="pt-4 border-t border-night-border">
+            <p class="text-xs font-mono text-cream/40">
+                Maja Flower &mdash; Digital Story Studio
+            </p>
+        </div>
+    </div>
+</body>
+</html>

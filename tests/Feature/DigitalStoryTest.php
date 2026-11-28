@@ -1350,4 +1350,20 @@ class DigitalStoryTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    /**
+     * Ensure every Blade view compiles cleanly during view:cache and standalone error pages render.
+     */
+    public function test_all_blade_views_compile_with_view_cache_and_error_views_render(): void
+    {
+        $this->artisan('view:cache')->assertExitCode(0);
+        $this->artisan('view:clear')->assertExitCode(0);
+
+        $html404 = view('errors.404')->render();
+        $html500 = view('errors.500')->render();
+
+        $this->assertStringContainsString('404', $html404);
+        $this->assertStringContainsString('500', $html500);
+        $this->assertStringContainsString('Maja Flower', $html500);
+    }
 }
