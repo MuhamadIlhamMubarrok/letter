@@ -53,6 +53,7 @@
                 greeting_subtitle: '',
                 footer_tagline: '',
                 show_romantic_extras: false,
+                is_default: false,
             },
             emojiPresets: ['💕', '🎓', '🍼', '🎂', '🌸', '💐', '💍', '🎉', '🏆', '🙏'],
 
@@ -106,6 +107,7 @@
                     greeting_subtitle: '',
                     footer_tagline: '',
                     show_romantic_extras: false,
+                    is_default: false,
                 };
                 this.addModalOpen = true;
             },
@@ -512,6 +514,27 @@
                     >
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Subjudul Amplop Depan</label>
+                        <input
+                            type="text"
+                            x-model="newOccasion.envelope_subtitle"
+                            placeholder="Contoh: Ada ucapan spesial buat kamu..."
+                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream focus:outline-none focus:border-primary"
+                        >
+                    </div>
+                    <div>
+                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Tagline Footer</label>
+                        <input
+                            type="text"
+                            x-model="newOccasion.footer_tagline"
+                            placeholder="Contoh: With Warmest Wishes"
+                            class="w-full bg-night-bg border border-border-subtle rounded-xl px-3.5 py-2 text-xs text-cream focus:outline-none focus:border-primary"
+                        >
+                    </div>
+                </div>
+
                 <label class="flex items-start gap-2.5 p-3 rounded-xl bg-night-bg border border-border-subtle cursor-pointer">
                     <input
                         type="checkbox"
@@ -521,6 +544,17 @@
                     <span class="text-xs text-neutral-300 leading-relaxed">
                         <strong class="text-cream block">Aktifkan Mini-Game &amp; Kupon Cinta Romantis</strong>
                         Centang hanya jika kategori ini khusus untuk pasangan (menampilkan game "Sayang gak?" &amp; 3 Kupon Cinta). Jika tidak dicentang, akan tampil tombol Apresiasi / Doa Baik yang netral.
+                    </span>
+                </label>
+
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-night-bg border border-border-subtle cursor-pointer">
+                    <input
+                        type="checkbox"
+                        x-model="newOccasion.is_default"
+                        class="rounded border-border-muted bg-night-surface text-primary focus:ring-primary"
+                    >
+                    <span class="text-xs text-neutral-300">
+                        Jadikan kategori default saat membuat surat baru
                     </span>
                 </label>
             </div>

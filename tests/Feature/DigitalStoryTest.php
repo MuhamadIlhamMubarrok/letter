@@ -1366,4 +1366,23 @@ class DigitalStoryTest extends TestCase
         $this->assertStringContainsString('500', $html500);
         $this->assertStringContainsString('Maja Flower', $html500);
     }
+
+    /**
+     * Ensure inline category creation modal has all fields synced and additional default occasions are migrated.
+     */
+    public function test_inline_occasion_modal_has_complete_fields_and_migrated_occasions_exist(): void
+    {
+        $admin = User::factory()->create();
+
+        $this->assertDatabaseHas('story_occasions', ['slug' => 'welcome-home-ldr']);
+        $this->assertDatabaseHas('story_occasions', ['slug' => 'countdown-hari-spesial']);
+
+        $createPage = $this->actingAs($admin)->get(route('admin.digital-stories.create'));
+        $createPage->assertStatus(200);
+        $createPage->assertSee('Subjudul Amplop Depan', false);
+        $createPage->assertSee('Tagline Footer', false);
+        $createPage->assertSee('Jadikan kategori default saat membuat surat baru', false);
+        $createPage->assertSee('welcome-home-ldr', false);
+        $createPage->assertSee('countdown-hari-spesial', false);
+    }
 }
