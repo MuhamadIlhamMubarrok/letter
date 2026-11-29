@@ -142,5 +142,127 @@ if (document.readyState === 'loading') {
     initHeroFlowerCanvas();
 }
 
+// Shared autoplay + trimming helper for public digital letter & wedding templates
+window.majaPlayStoryAudio = function (vm) {
+    const audio = vm?.$refs?.bgAudio;
+    if (!audio || vm.userPaused) return;
+
+    const startSec = Number(vm.audioStartSec || 0);
+    const endSec = vm.audioEndSec !== null && vm.audioEndSec !== undefined ? Number(vm.audioEndSec) : null;
+
+    if (audio.readyState >= 1 && startSec > 0 && (audio.currentTime < startSec || (endSec !== null && audio.currentTime >= endSec))) {
+        try { audio.currentTime = startSec; } catch (e) {}
+    }
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => {
+            vm.isPlaying = true;
+            if (typeof vm._cleanupAudioUnlock === 'function') {
+                vm._cleanupAudioUnlock();
+            }
+        }).catch(() => {
+            vm.isPlaying = false;
+        });
+    } else {
+        vm.isPlaying = !audio.paused;
+    }
+};
+
+window.majaToggleStoryAudio = function (vm) {
+    const audio = vm?.$refs?.bgAudio;
+    if (!audio) return;
+    if (!audio.paused && vm.isPlaying) {
+        vm.userPaused = true;
+        audio.pause();
+        vm.isPlaying = false;
+        if (typeof vm._cleanupAudioUnlock === 'function') {
+            vm._cleanupAudioUnlock();
+        }
+    } else {
+        vm.userPaused = false;
+        window.majaPlayStoryAudio(vm);
+    }
+};
+
+window.majaInitStoryAudio = function (vm) {
+    vm.userPaused = false;
+
+    const bind = () => {
+        const audio = vm?.$refs?.bgAudio;
+        if (!audio) return;
+
+        const startSec = Number(vm.audioStartSec || 0);
+        const endSec = vm.audioEndSec !== null && vm.audioEndSec !== undefined ? Number(vm.audioEndSec) : null;
+
+        audio.addEventListener('loadedmetadata', () => {
+            if (startSec > 0 && audio.currentTime < startSec) {
+                try { audio.currentTime = startSec; } catch (e) {}
+            }
+        });
+
+        audio.addEventListener('timeupdate', () => {
+            if (endSec !== null && audio.currentTime >= endSec) {
+                audio.currentTime = startSec;
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            audio.currentTime = startSec;
+            if (!vm.userPaused) {
+                window.majaPlayStoryAudio(vm);
+            }
+        });
+
+        audio.addEventListener('play', () => {
+            vm.isPlaying = true;
+        });
+
+        audio.addEventListener('pause', () => {
+            if (!audio.ended) {
+                vm.isPlaying = false;
+            }
+        });
+
+        const unlockEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
+        const unlockHandler = () => {
+            if (vm.userPaused) {
+                cleanup();
+                return;
+            }
+            if (audio.paused) {
+                window.majaPlayStoryAudio(vm);
+            } else {
+                cleanup();
+            }
+        };
+
+        const cleanup = () => {
+            unlockEvents.forEach((evt) => window.removeEventListener(evt, unlockHandler, { capture: true }));
+        };
+        vm._cleanupAudioUnlock = cleanup;
+
+        unlockEvents.forEach((evt) => window.addEventListener(evt, unlockHandler, { capture: true, passive: true }));
+        window.addEventListener('start-story-music', () => {
+            vm.userPaused = false;
+            window.majaPlayStoryAudio(vm);
+        });
+
+        // Attempt immediate autoplay as soon as page loads / audio is ready
+        window.majaPlayStoryAudio(vm);
+        audio.addEventListener('canplay', () => {
+            if (audio.paused && !vm.userPaused) {
+                window.majaPlayStoryAudio(vm);
+            }
+        }, { once: true });
+    };
+
+    if (typeof vm.$nextTick === 'function') {
+        vm.$nextTick(bind);
+    } else {
+        bind();
+    }
+};
+
 // Start Alpine
 Alpine.start();

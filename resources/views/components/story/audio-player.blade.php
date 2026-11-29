@@ -12,6 +12,7 @@
         currentTime: 0,
         audio: null,
         userInteracted: false,
+        userPaused: false,
         init() {
             this.audio = this.$refs.audioElement;
             this.audio.addEventListener('loadedmetadata', () => {
@@ -20,28 +21,49 @@
             this.audio.addEventListener('timeupdate', () => {
                 this.currentTime = this.audio.currentTime;
             });
+            this.audio.addEventListener('play', () => {
+                this.playing = true;
+            });
+            this.audio.addEventListener('pause', () => {
+                this.playing = false;
+            });
             this.audio.addEventListener('ended', () => {
                 this.playing = false;
             });
 
-            // Gentle attempt to play on user first scroll/click gesture
+            // Attempt immediate autoplay upon opening page
+            this.playAudio();
+            this.audio.addEventListener('canplay', () => {
+                if (!this.playing && !this.userPaused) {
+                    this.playAudio();
+                }
+            }, { once: true });
+
+            // Unlock immediately on first screen interaction if browser blocked initial unmuted autoplay
+            const gestureEvents = ['pointerdown', 'touchstart', 'click', 'keydown'];
             const startPlaybackOnGesture = () => {
-                if (!this.userInteracted && !this.playing) {
+                if (!this.playing && !this.userPaused) {
                     this.userInteracted = true;
                     this.playAudio();
                 }
-                window.removeEventListener('click', startPlaybackOnGesture);
-                window.removeEventListener('touchstart', startPlaybackOnGesture);
+                if (this.playing || this.userPaused) {
+                    gestureEvents.forEach(evt => window.removeEventListener(evt, startPlaybackOnGesture, { capture: true }));
+                }
             };
-            window.addEventListener('click', startPlaybackOnGesture, { once: true });
-            window.addEventListener('touchstart', startPlaybackOnGesture, { once: true });
+            gestureEvents.forEach(evt => window.addEventListener(evt, startPlaybackOnGesture, { capture: true, passive: true }));
+            window.addEventListener('start-story-music', () => {
+                this.userPaused = false;
+                this.playAudio();
+            });
         },
         togglePlay() {
             this.userInteracted = true;
             if (this.playing) {
+                this.userPaused = true;
                 this.audio.pause();
                 this.playing = false;
             } else {
+                this.userPaused = false;
                 this.playAudio();
             }
         },
@@ -67,7 +89,7 @@
     }"
     class="relative z-30 max-w-md mx-auto w-full"
 >
-    <audio x-ref="audioElement" src="{{ $audioUrl }}" preload="metadata" loop></audio>
+    <audio x-ref="audioElement" src="{{ $audioUrl }}" autoplay playsinline preload="auto" loop></audio>
 
     <div class="bg-night-card/90 backdrop-blur-md border border-night-border rounded-2xl p-3.5 shadow-2xl flex items-center gap-3">
         <!-- Vinyl Spinning Disc -->

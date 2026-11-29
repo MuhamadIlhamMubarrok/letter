@@ -470,24 +470,10 @@
                 setInterval(() => this.updateCountdown(), 1000);
             }
 
-            // Audio trimming loop listeners
-            this.$nextTick(() => {
-                const audio = this.$refs.bgAudio;
-                if (audio) {
-                    if (this.audioStartSec > 0) {
-                        try { audio.currentTime = this.audioStartSec; } catch (e) {}
-                    }
-                    audio.addEventListener('timeupdate', () => {
-                        if (this.audioEndSec !== null && audio.currentTime >= this.audioEndSec) {
-                            audio.currentTime = this.audioStartSec;
-                        }
-                    });
-                    audio.addEventListener('ended', () => {
-                        audio.currentTime = this.audioStartSec;
-                        audio.play().catch(() => {});
-                    });
-                }
-            });
+            // Audio autoplay, gesture unlock & trimming loop
+            if (window.majaInitStoryAudio) {
+                window.majaInitStoryAudio(this);
+            }
         },
 
         openEnvelope() {
@@ -518,27 +504,15 @@
         },
 
         playAudio() {
-            const audio = this.$refs.bgAudio;
-            if (audio) {
-                if (this.audioStartSec > 0 && (audio.currentTime < this.audioStartSec || (this.audioEndSec && audio.currentTime >= this.audioEndSec))) {
-                    try { audio.currentTime = this.audioStartSec; } catch (e) {}
-                }
-                audio.play().then(() => {
-                    this.isPlaying = true;
-                }).catch(() => {
-                    this.isPlaying = false;
-                });
+            this.userPaused = false;
+            if (window.majaPlayStoryAudio) {
+                window.majaPlayStoryAudio(this);
             }
         },
 
         toggleAudio() {
-            const audio = this.$refs.bgAudio;
-            if (!audio) return;
-            if (this.isPlaying) {
-                audio.pause();
-                this.isPlaying = false;
-            } else {
-                this.playAudio();
+            if (window.majaToggleStoryAudio) {
+                window.majaToggleStoryAudio(this);
             }
         },
 
@@ -564,7 +538,7 @@
     :class="{ 'h-screen max-h-screen overflow-hidden': !envelopeOpened }"
 >
     <!-- AUDIO ELEMENT -->
-    <audio x-ref="bgAudio" src="{{ $audioTrack }}" loop preload="auto"></audio>
+    <audio x-ref="bgAudio" src="{{ $audioTrack }}" autoplay playsinline loop preload="auto"></audio>
 
     <!-- FLOATING TOAST NOTIFICATION -->
     <div

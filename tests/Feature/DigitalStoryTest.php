@@ -445,6 +445,17 @@ class DigitalStoryTest extends TestCase
         $response = $this->actingAs($user)->get(route('admin.digital-stories.print', $story));
         $response->assertStatus(200);
         $response->assertSee('Cetak Kartu QR Buket');
+        $response->assertSee('Download Kartu PNG', false);
+        $response->assertSee('QR Saja (PNG)', false);
+        $response->assertSee('Cetak / Simpan PDF', false);
+        $response->assertSee('Taman Bunga Rimbun', false);
+        $response->assertSee('Buket Pita Manis', false);
+        $response->assertSee('Tangkai Tulip Besar', false);
+        $response->assertSee('Botanical Elegan', false);
+        $response->assertSee('Blush Sakura', false);
+        $response->assertSee('Custom Hex', false);
+        $response->assertSee('updateHexColor', false);
+        $response->assertSee('qr-artwork-a6', false);
         $response->assertSee('Bulan');
         $response->assertSee('Bintang');
         $response->assertSee('ID: ' . $story->slug);
@@ -1430,5 +1441,18 @@ class DigitalStoryTest extends TestCase
             'title' => 'Surat Tanpa Input Theme Manual',
             'theme' => StoryTemplateTheme::ROMANTIC_ROSE->value,
         ]);
+    }
+
+    /**
+     * Ensure both love letter and wedding templates enable immediate autoplay + gesture unlock audio hooks.
+     */
+    public function test_public_story_templates_enable_autoplay_on_open(): void
+    {
+        foreach (StoryTemplateKey::cases() as $template) {
+            $res = $this->get(route('story.public.preview', ['templateKey' => $template->value]));
+            $res->assertStatus(200);
+            $res->assertSee('window.majaInitStoryAudio(this)', false);
+            $res->assertSee('autoplay playsinline', false);
+        }
     }
 }

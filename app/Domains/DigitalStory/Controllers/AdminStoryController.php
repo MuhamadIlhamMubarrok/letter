@@ -289,7 +289,7 @@ class AdminStoryController extends Controller
      */
     public function printCard(DigitalStory $digitalStory): View
     {
-        $digitalStory->load('media');
+        $digitalStory->load(['media', 'occasion']);
 
         return view('digital-story.admin.print-qr-card', [
             'story' => $digitalStory,
