@@ -281,7 +281,7 @@
 
                 const [artImg, qrImg] = await Promise.all([
                     this.loadSvgAsImage(artSvgEl, width, height, true),
-                    this.loadSvgAsImage(qrSvgEl, isA6 ? 380 : 204, isA6 ? 380 : 204),
+                    this.loadSvgAsImage(qrSvgEl, isA6 ? 380 : 350, isA6 ? 380 : 350),
                 ]);
 
                 const p = this.palette;
@@ -304,43 +304,43 @@
                 ctx.stroke();
                 ctx.restore();
 
-                const padX = isA6 ? 180 : 124;
-                const padTop = isA6 ? 220 : 94;
-
-                // 2. Header Studio Branding
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = p.accentInk;
-                ctx.font = 'bold ' + (isA6 ? '30px' : '20px') + ' &quot;Hedvig Letters Serif&quot;, Georgia, serif';
-                ctx.fillText('✦  MAJA FLOWER STUDIO  ✦', width / 2, padTop);
-
-                // Badge pill
-                ctx.font = 'bold ' + (isA6 ? '20px' : '14px') + ' &quot;Roboto Mono&quot;, monospace';
-                const badgeText = String(this.cardMeta.badgeText || '').toUpperCase();
-                const badgeW = Math.min(width - padX * 2, ctx.measureText(badgeText).width + 52);
-                const badgeH = isA6 ? 40 : 28;
-                const badgeY = padTop + (isA6 ? 32 : 22);
-                ctx.fillStyle = p.badgeBg;
-                this.drawRoundedRectPath(ctx, (width - badgeW) / 2, badgeY, badgeW, badgeH, badgeH / 2);
-                ctx.fill();
-                ctx.strokeStyle = p.border;
-                ctx.lineWidth = 2;
-                ctx.stroke();
-                ctx.fillStyle = p.accentInk;
-                ctx.fillText(badgeText, width / 2, badgeY + badgeH / 2);
-
-                const headerDividerY = badgeY + badgeH + (isA6 ? 28 : 16);
-                ctx.save();
-                ctx.strokeStyle = p.border;
-                ctx.lineWidth = 2;
-                ctx.setLineDash([8, 8]);
-                ctx.beginPath();
-                ctx.moveTo(padX, headerDividerY);
-                ctx.lineTo(width - padX, headerDividerY);
-                ctx.stroke();
-                ctx.restore();
+                const padX = isA6 ? 180 : 100;
+                const padTop = isA6 ? 220 : 82;
 
                 if (isA6) {
+                    // 2. Header Studio Branding
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = p.accentInk;
+                    ctx.font = 'bold 30px &quot;Hedvig Letters Serif&quot;, Georgia, serif';
+                    ctx.fillText('✦  MAJA FLOWER STUDIO  ✦', width / 2, padTop);
+
+                    // Badge pill
+                    ctx.font = 'bold 20px &quot;Roboto Mono&quot;, monospace';
+                    const badgeText = String(this.cardMeta.badgeText || '').toUpperCase();
+                    const badgeW = Math.min(width - padX * 2, ctx.measureText(badgeText).width + 52);
+                    const badgeH = 40;
+                    const badgeY = padTop + 32;
+                    ctx.fillStyle = p.badgeBg;
+                    this.drawRoundedRectPath(ctx, (width - badgeW) / 2, badgeY, badgeW, badgeH, badgeH / 2);
+                    ctx.fill();
+                    ctx.strokeStyle = p.border;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.fillStyle = p.accentInk;
+                    ctx.fillText(badgeText, width / 2, badgeY + badgeH / 2);
+
+                    const headerDividerY = badgeY + badgeH + 28;
+                    ctx.save();
+                    ctx.strokeStyle = p.border;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([8, 8]);
+                    ctx.beginPath();
+                    ctx.moveTo(padX, headerDividerY);
+                    ctx.lineTo(width - padX, headerDividerY);
+                    ctx.stroke();
+                    ctx.restore();
+
                     let y = headerDividerY + 54;
 
                     ctx.fillStyle = p.muted;
@@ -387,7 +387,7 @@
                     ctx.stroke();
 
                     ctx.imageSmoothingEnabled = false;
-                    ctx.drawImage(qrImg, qrBoxX + 24, qrBoxY + 24, qrBoxSize - 48, qrBoxSize - 48);
+                    ctx.drawImage(qrImg, qrBoxX + 18, qrBoxY + 18, qrBoxSize - 36, qrBoxSize - 36);
 
                     ctx.fillStyle = p.muted;
                     ctx.font = 'bold 18px &quot;Roboto Mono&quot;, monospace';
@@ -420,42 +420,63 @@
                     ctx.font = 'bold 19px &quot;Roboto Mono&quot;, monospace';
                     ctx.fillText(this.cardMeta.publicUrl, width / 2, nextY + 14);
                 } else {
-                    const contentTop = headerDividerY + 22;
-                    const footerDividerY = 458;
-                    const qrBoxSize = 204;
+                    // 90x55mm Business Card: Large 360px (~30.5mm) Scannable QR Box on Right + Balanced Left Column
+                    const qrBoxSize = 360;
                     const qrBoxX = width - padX - qrBoxSize;
-                    const qrBoxY = contentTop + 2;
+                    const qrBoxY = 115;
 
                     ctx.fillStyle = '#FFFFFF';
-                    this.drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 20);
+                    this.drawRoundedRectPath(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 22);
                     ctx.fill();
                     ctx.strokeStyle = p.border;
-                    ctx.lineWidth = 2.5;
+                    ctx.lineWidth = 3;
                     ctx.stroke();
 
                     ctx.imageSmoothingEnabled = false;
                     ctx.drawImage(qrImg, qrBoxX + 14, qrBoxY + 14, qrBoxSize - 28, qrBoxSize - 28);
 
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
                     ctx.fillStyle = p.muted;
                     ctx.font = 'bold 12px &quot;Roboto Mono&quot;, monospace';
-                    ctx.fillText('ID: ' + String(this.cardMeta.slug).toUpperCase(), qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize + 20);
+                    ctx.fillText('ID: ' + String(this.cardMeta.slug).toUpperCase(), qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize + 24);
+
+                    // Left Info Column
+                    const textMaxW = qrBoxX - padX - 32;
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = p.accentInk;
+                    ctx.font = 'bold 20px &quot;Hedvig Letters Serif&quot;, Georgia, serif';
+                    ctx.fillText('✦ MAJA FLOWER STUDIO', padX, padTop);
+
+                    const badgeText = String(this.cardMeta.badgeText || '').toUpperCase();
+                    ctx.font = 'bold 13px &quot;Roboto Mono&quot;, monospace';
+                    const badgeW = Math.min(textMaxW, ctx.measureText(badgeText).width + 36);
+                    const badgeH = 26;
+                    const badgeY = padTop + 22;
+                    ctx.fillStyle = p.badgeBg;
+                    this.drawRoundedRectPath(ctx, padX, badgeY, badgeW, badgeH, badgeH / 2);
+                    ctx.fill();
+                    ctx.strokeStyle = p.border;
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = p.accentInk;
+                    ctx.fillText(badgeText, padX + badgeW / 2, badgeY + badgeH / 2);
 
                     ctx.textAlign = 'left';
-                    const textMaxW = qrBoxX - padX - 28;
-                    let y = contentTop + 26;
-
+                    let y = badgeY + badgeH + 42;
                     ctx.fillStyle = p.muted;
-                    ctx.font = 'bold 15px &quot;Roboto Mono&quot;, monospace';
+                    ctx.font = 'bold 14px &quot;Roboto Mono&quot;, monospace';
                     ctx.fillText('UNTUK TERSAYANG:', padX, y);
-                    y += 32;
+                    y += 30;
 
                     ctx.fillStyle = p.accentInk;
                     ctx.font = 'bold 31px &quot;Hedvig Letters Serif&quot;, Georgia, serif';
-                    y = this.drawWrappedText(ctx, this.cardMeta.recipientName, padX, y, textMaxW, 36);
+                    y = this.drawWrappedText(ctx, this.cardMeta.recipientName, padX, y, textMaxW, 34);
                     y += 8;
 
                     ctx.fillStyle = p.muted;
-                    ctx.font = 'bold 14px &quot;Roboto Mono&quot;, monospace';
+                    ctx.font = 'bold 13px &quot;Roboto Mono&quot;, monospace';
                     ctx.fillText('DARI:', padX, y);
                     y += 24;
 
@@ -463,38 +484,24 @@
                     ctx.font = '600 22px &quot;Plus Jakarta Sans&quot;, sans-serif';
                     y = this.drawWrappedText(ctx, this.cardMeta.senderName, padX, y, textMaxW, 26);
 
-                    if (this.cardMeta.eventDate) {
-                        y += 8;
-                        ctx.fillStyle = p.muted;
-                        ctx.font = '600 14px &quot;Roboto Mono&quot;, monospace';
-                        ctx.fillText(this.cardMeta.eventDate, padX, y);
-                    }
-
-                    ctx.textAlign = 'center';
+                    const footerY = 515;
                     ctx.save();
                     ctx.strokeStyle = p.border;
-                    ctx.lineWidth = 2;
-                    ctx.setLineDash([7, 7]);
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([6, 6]);
                     ctx.beginPath();
-                    ctx.moveTo(padX, footerDividerY);
-                    ctx.lineTo(width - padX, footerDividerY);
+                    ctx.moveTo(padX, footerY);
+                    ctx.lineTo(qrBoxX - 32, footerY);
                     ctx.stroke();
                     ctx.restore();
 
                     ctx.fillStyle = p.ink;
-                    ctx.font = 'italic 14.5px &quot;Plus Jakarta Sans&quot;, sans-serif';
-                    const nextBizY = this.drawWrappedText(
-                        ctx,
-                        '&quot;Scan QR Code dengan kamera HP kamu untuk membuka kenangan spesial ini&quot;',
-                        width / 2,
-                        footerDividerY + 24,
-                        width - padX * 2,
-                        20
-                    );
+                    ctx.font = 'italic 13.5px &quot;Plus Jakarta Sans&quot;, sans-serif';
+                    ctx.fillText('Scan QR dengan kamera HP untuk membuka', padX, footerY + 22);
 
                     ctx.fillStyle = p.accentInk;
-                    ctx.font = 'bold 14px &quot;Roboto Mono&quot;, monospace';
-                    ctx.fillText(this.cardMeta.publicUrl, width / 2, nextBizY + 12);
+                    ctx.font = 'bold 13px &quot;Roboto Mono&quot;, monospace';
+                    ctx.fillText(this.cardMeta.publicUrl.replace(/^https?:\/\//, ''), padX, footerY + 44);
                 }
 
                 const pngUrl = canvas.toDataURL('image/png');

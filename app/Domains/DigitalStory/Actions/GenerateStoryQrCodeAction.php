@@ -33,7 +33,7 @@ class GenerateStoryQrCodeAction
 
         try {
             $renderer = new ImageRenderer(
-                new RendererStyle(360, 2),
+                new RendererStyle(400, 1),
                 new SvgImageBackEnd()
             );
 
