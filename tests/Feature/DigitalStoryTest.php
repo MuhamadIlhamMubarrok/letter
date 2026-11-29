@@ -1455,4 +1455,80 @@ class DigitalStoryTest extends TestCase
             $res->assertSee('autoplay playsinline', false);
         }
     }
+
+    /**
+     * Ensure admin can save per-card color/design style and render multi-order A4 batch print studio.
+     */
+    public function test_admin_can_save_per_card_print_style_and_render_a4_batch_print(): void
+    {
+        $admin = User::factory()->create();
+
+        $storyA = DigitalStory::create([
+            'slug' => 'batch-a-' . uniqid(),
+            'order_code' => 'MF-BATCH-01',
+            'story_type' => StoryType::LOVE_LETTER,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH,
+            'status' => StoryStatus::ACTIVE,
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE,
+            'title' => 'Kartu Pertama',
+            'sender_name' => 'Rafi',
+            'recipient_name' => 'Salsa',
+            'message' => 'Pesan pertama untuk batch print.',
+        ]);
+
+        $storyB = DigitalStory::create([
+            'slug' => 'batch-b-' . uniqid(),
+            'order_code' => 'MF-BATCH-02',
+            'story_type' => StoryType::LOVE_LETTER,
+            'duration_plan' => StoryDurationPlan::ONE_MONTH,
+            'status' => StoryStatus::ACTIVE,
+            'theme' => StoryTemplateTheme::MODERN_EMERALD,
+            'title' => 'Kartu Kedua',
+            'sender_name' => 'Bima',
+            'recipient_name' => 'Nayla',
+            'message' => 'Pesan kedua untuk batch print.',
+        ]);
+
+        // Unauthenticated requests must be redirected
+        $this->get(route('admin.digital-stories.print-batch', ['ids' => "{$storyA->id},{$storyB->id}"]))
+            ->assertRedirect();
+
+        // Persist custom colors for storyA
+        $saveRes = $this->actingAs($admin)->patchJson(route('admin.digital-stories.print-style', $storyA), [
+            'design' => 'tulip_garden',
+            'preset' => 'custom',
+            'colors' => [
+                'bg' => '#1e293b',
+                'surface' => '#ffffff',
+                'accentInk' => '#0f172a',
+                'flower1' => '#f43f5e',
+                'flower2' => '#fb7185',
+                'leaf' => '#10b981',
+            ],
+        ]);
+
+        $saveRes->assertStatus(200)->assertJsonPath('success', true);
+        $storyA->refresh();
+        $this->assertEquals('tulip_garden', $storyA->metadata['print_card']['design']);
+        $this->assertEquals('#1E293B', $storyA->metadata['print_card']['colors']['bg']);
+
+        // Batch print endpoint renders both stories with per-story SVG prefixes and saved style
+        $batchRes = $this->actingAs($admin)->get(route('admin.digital-stories.print-batch', [
+            'ids' => "{$storyA->id},{$storyB->id}",
+        ]));
+
+        $batchRes->assertStatus(200);
+        $batchRes->assertSee('Studio Cetak Batch Kertas A4');
+        $batchRes->assertSee('Salsa');
+        $batchRes->assertSee('Nayla');
+        $batchRes->assertSee('#1E293B');
+        $batchRes->assertSee("qr-batch-{$storyA->id}");
+        $batchRes->assertSee("qr-batch-{$storyB->id}");
+
+        // Single print card view loads saved style and A4 auto-fill sheet
+        $singleRes = $this->actingAs($admin)->get(route('admin.digital-stories.print', $storyA));
+        $singleRes->assertStatus(200);
+        $singleRes->assertSee('Penuhi 1 Lembar A4 saat Cetak');
+        $singleRes->assertSee('#1E293B');
+    }
 }

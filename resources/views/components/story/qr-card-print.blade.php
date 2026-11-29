@@ -1,28 +1,40 @@
 @props([
     'story',
     'size' => 'a6', // 'a6' or 'business-card'
+    'idPrefix' => 'qr-artwork',
+    'isBatch' => false,
+    'qrSvgHtml' => null,
 ])
 
 @php
     $isA6 = $size === 'a6';
-    $qrSvg = null;
-    if ($story->qr_code_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($story->qr_code_path)) {
-        $qrSvg = \Illuminate\Support\Facades\Storage::disk('public')->get($story->qr_code_path);
-        $qrSvg = preg_replace('/<\?xml.*?\?>/i', '', $qrSvg);
+    $qrSvg = $qrSvgHtml;
+
+    if (! $qrSvg) {
+        $qrSvg = $story->generateQrSvg();
     }
+    $qrSvg = preg_replace('/<\?xml.*?\?>/i', '', (string) $qrSvg);
 
     $badgeText = $story->occasion
         ? trim(($story->occasion->icon ? $story->occasion->icon . ' ' : '') . $story->occasion->name)
         : $story->story_type->label();
+
+    $sizeClasses = $isA6
+        ? ($isBatch ? 'w-[105mm] h-[148mm] px-[15mm] py-[19mm]' : 'w-[105mm] min-h-[148mm] px-[15mm] py-[19mm]')
+        : ($isBatch ? 'w-[90mm] h-[55mm] px-[11mm] py-[8mm]' : 'w-[90mm] min-h-[55mm] px-[11mm] py-[8mm]');
+
+    $shapeClasses = $isBatch
+        ? 'rounded-none shadow-none'
+        : 'rounded-2xl shadow-xl';
 @endphp
 
 <div
-    class="print-card-wrapper relative font-body select-none shadow-xl rounded-2xl overflow-hidden {{ $isA6 ? 'w-[105mm] min-h-[148mm] px-[15mm] py-[19mm]' : 'w-[90mm] min-h-[55mm] px-[11mm] py-[8mm]' }} mx-auto transition-colors duration-200"
+    class="print-card-wrapper relative font-body select-none overflow-hidden {{ $sizeClasses }} {{ $shapeClasses }} mx-auto transition-colors duration-200"
     :style="`background-color: ${palette.bg}; color: ${palette.ink}; border: 1px solid ${palette.border};`"
     style="background-color: #FFF5F7; color: #500724; border: 1px solid #F472B6;"
 >
     <!-- Large Layered Floral Vector SVG Artwork Layer -->
-    <x-story.qr-card-artwork :size="$size" idPrefix="qr-artwork" />
+    <x-story.qr-card-artwork :size="$size" :idPrefix="$idPrefix" />
 
     <div class="relative z-10 flex flex-col justify-between {{ $isA6 ? 'min-h-[110mm]' : 'min-h-[39mm]' }}">
         <!-- 1. Header / Atelier Branding -->
@@ -142,5 +154,5 @@
     </div>
 
     <!-- Scissor / Cutting Guide Marker -->
-    <div class="cut-guide absolute inset-0 border border-dashed border-dark/20 pointer-events-none rounded-2xl"></div>
+    <div class="cut-guide absolute inset-0 border border-dashed border-dark/25 pointer-events-none {{ $isBatch ? 'rounded-none' : 'rounded-2xl' }}"></div>
 </div>

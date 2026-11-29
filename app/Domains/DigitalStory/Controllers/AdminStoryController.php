@@ -11,6 +11,7 @@ use App\Domains\DigitalStory\Actions\ExtendStoryDurationAction;
 use App\Domains\DigitalStory\Actions\PublishStoryAction;
 use App\Domains\DigitalStory\Actions\ReopenCustomerIntakeAction;
 use App\Domains\DigitalStory\Actions\SaveGuestListAction;
+use App\Domains\DigitalStory\Actions\SaveStoryPrintStyleAction;
 use App\Domains\DigitalStory\Actions\UpdateFulfillmentStatusAction;
 use App\Domains\DigitalStory\Actions\UpdateStoryAction;
 use App\Domains\DigitalStory\Enums\OccasionDateMode;
@@ -25,7 +26,9 @@ use App\Domains\DigitalStory\Models\StoryOccasion;
 use App\Domains\DigitalStory\Models\StoryTrack;
 use App\Domains\DigitalStory\Requests\CreateIntakeLinkRequest;
 use App\Domains\DigitalStory\Requests\ExtendStoryDurationRequest;
+use App\Domains\DigitalStory\Requests\PrintBatchStoriesRequest;
 use App\Domains\DigitalStory\Requests\SaveGuestListRequest;
+use App\Domains\DigitalStory\Requests\SavePrintCardStyleRequest;
 use App\Domains\DigitalStory\Requests\StoreDigitalStoryRequest;
 use App\Domains\DigitalStory\Requests\UpdateDigitalStoryRequest;
 use App\Domains\DigitalStory\Requests\UpdateFulfillmentStatusRequest;
@@ -293,6 +296,39 @@ class AdminStoryController extends Controller
 
         return view('digital-story.admin.print-qr-card', [
             'story' => $digitalStory,
+        ]);
+    }
+
+    /**
+     * Multi-order A4 batch print studio with per-card color customization.
+     */
+    public function printBatch(PrintBatchStoriesRequest $request): View
+    {
+        $ids = $request->validated('ids');
+        $stories = DigitalStory::with(['occasion'])->whereIn('id', $ids)->get()
+            ->sortBy(fn (DigitalStory $s): int|false => array_search($s->id, $ids, true))
+            ->values();
+
+        return view('digital-story.admin.print-qr-batch', [
+            'stories' => $stories,
+            'initialSize' => $request->validated('size', 'a6'),
+        ]);
+    }
+
+    /**
+     * Persist customized card design & hex color palette per story.
+     */
+    public function savePrintStyle(
+        SavePrintCardStyleRequest $request,
+        DigitalStory $digitalStory,
+        SaveStoryPrintStyleAction $action
+    ): JsonResponse {
+        $style = $action->execute($digitalStory, $request->validated());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Warna & desain kartu berhasil disimpan.',
+            'style' => $style,
         ]);
     }
 

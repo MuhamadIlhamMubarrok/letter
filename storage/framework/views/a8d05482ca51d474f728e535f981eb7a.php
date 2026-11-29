@@ -4,6 +4,9 @@ $__newAttributes = [];
 $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'story',
     'size' => 'a6', // 'a6' or 'business-card'
+    'idPrefix' => 'qr-artwork',
+    'isBatch' => false,
+    'qrSvgHtml' => null,
 ]));
 
 foreach ($attributes->all() as $__key => $__value) {
@@ -22,6 +25,9 @@ unset($__newAttributes);
 foreach (array_filter(([
     'story',
     'size' => 'a6', // 'a6' or 'business-card'
+    'idPrefix' => 'qr-artwork',
+    'isBatch' => false,
+    'qrSvgHtml' => null,
 ]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
 }
@@ -36,33 +42,42 @@ unset($__defined_vars, $__key, $__value); ?>
 
 <?php
     $isA6 = $size === 'a6';
-    $qrSvg = null;
-    if ($story->qr_code_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($story->qr_code_path)) {
-        $qrSvg = \Illuminate\Support\Facades\Storage::disk('public')->get($story->qr_code_path);
-        $qrSvg = preg_replace('/<\?xml.*?\?>/i', '', $qrSvg);
+    $qrSvg = $qrSvgHtml;
+
+    if (! $qrSvg) {
+        $qrSvg = $story->generateQrSvg();
     }
+    $qrSvg = preg_replace('/<\?xml.*?\?>/i', '', (string) $qrSvg);
 
     $badgeText = $story->occasion
         ? trim(($story->occasion->icon ? $story->occasion->icon . ' ' : '') . $story->occasion->name)
         : $story->story_type->label();
+
+    $sizeClasses = $isA6
+        ? ($isBatch ? 'w-[105mm] h-[148mm] px-[15mm] py-[19mm]' : 'w-[105mm] min-h-[148mm] px-[15mm] py-[19mm]')
+        : ($isBatch ? 'w-[90mm] h-[55mm] px-[11mm] py-[8mm]' : 'w-[90mm] min-h-[55mm] px-[11mm] py-[8mm]');
+
+    $shapeClasses = $isBatch
+        ? 'rounded-none shadow-none'
+        : 'rounded-2xl shadow-xl';
 ?>
 
 <div
-    class="print-card-wrapper relative font-body select-none shadow-xl rounded-2xl overflow-hidden <?php echo e($isA6 ? 'w-[105mm] min-h-[148mm] px-[15mm] py-[19mm]' : 'w-[90mm] min-h-[55mm] px-[11mm] py-[8mm]'); ?> mx-auto transition-colors duration-200"
+    class="print-card-wrapper relative font-body select-none overflow-hidden <?php echo e($sizeClasses); ?> <?php echo e($shapeClasses); ?> mx-auto transition-colors duration-200"
     :style="`background-color: ${palette.bg}; color: ${palette.ink}; border: 1px solid ${palette.border};`"
     style="background-color: #FFF5F7; color: #500724; border: 1px solid #F472B6;"
 >
     <!-- Large Layered Floral Vector SVG Artwork Layer -->
     <?php if (isset($component)) { $__componentOriginalf86f82d2fcc9bab5a667e5b13b413895 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf86f82d2fcc9bab5a667e5b13b413895 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-artwork','data' => ['size' => $size,'idPrefix' => 'qr-artwork']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-artwork','data' => ['size' => $size,'idPrefix' => $idPrefix]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('story.qr-card-artwork'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['size' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($size),'idPrefix' => 'qr-artwork']); ?>
+<?php $component->withAttributes(['size' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($size),'idPrefix' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($idPrefix)]); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf86f82d2fcc9bab5a667e5b13b413895)): ?>
@@ -198,6 +213,6 @@ unset($__defined_vars, $__key, $__value); ?>
     </div>
 
     <!-- Scissor / Cutting Guide Marker -->
-    <div class="cut-guide absolute inset-0 border border-dashed border-dark/20 pointer-events-none rounded-2xl"></div>
+    <div class="cut-guide absolute inset-0 border border-dashed border-dark/25 pointer-events-none <?php echo e($isBatch ? 'rounded-none' : 'rounded-2xl'); ?>"></div>
 </div>
 <?php /**PATH D:\ILHAM\All Project\all about my job\ALL MAJA FLOWER\SISTEM - UNDANGAN - SURAT\resources\views/components/story/qr-card-print.blade.php ENDPATH**/ ?>

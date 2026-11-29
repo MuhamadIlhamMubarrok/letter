@@ -180,6 +180,51 @@
                     this.showToast(label + ' berhasil disalin!');
                     setTimeout(() => this.copiedTextState = false, 2500);
                 });
+            },
+
+            // Batch A4 QR Card Print Selection
+            selectedPrintIds: [],
+            allPageStoryIds: @js($storiesList->pluck('id')->values()),
+            readyToPrintIds: @js($storiesList->filter(fn ($s) => $s->fulfillment_status === \App\Domains\DigitalStory\Enums\StoryFulfillmentStatus::READY_TO_PRINT && $s->story_type !== \App\Domains\DigitalStory\Enums\StoryType::WEDDING_INVITATION)->pluck('id')->values()),
+            togglePrintSelect(id) {
+                const idx = this.selectedPrintIds.indexOf(id);
+                if (idx === -1) {
+                    if (this.selectedPrintIds.length >= 40) {
+                        this.showToast('Maksimal 40 pesanan per sesi cetak batch.');
+                        return;
+                    }
+                    this.selectedPrintIds.push(id);
+                } else {
+                    this.selectedPrintIds.splice(idx, 1);
+                }
+            },
+            isSelectedForPrint(id) {
+                return this.selectedPrintIds.includes(id);
+            },
+            get allPageSelected() {
+                return this.allPageStoryIds.length > 0 && this.allPageStoryIds.every(id => this.selectedPrintIds.includes(id));
+            },
+            toggleSelectAllPage() {
+                if (this.allPageSelected) {
+                    this.selectedPrintIds = this.selectedPrintIds.filter(id => !this.allPageStoryIds.includes(id));
+                } else {
+                    const merged = new Set([...this.selectedPrintIds, ...this.allPageStoryIds]);
+                    this.selectedPrintIds = Array.from(merged).slice(0, 40);
+                }
+            },
+            selectReadyToPrint() {
+                if (this.readyToPrintIds.length === 0) {
+                    this.showToast('Tidak ada pesanan berstatus Siap Cetak di halaman ini.');
+                    return;
+                }
+                this.selectedPrintIds = [...this.readyToPrintIds].slice(0, 40);
+                this.showToast(`${this.selectedPrintIds.length} pesanan Siap Cetak dipilih.`);
+            },
+            clearPrintSelection() {
+                this.selectedPrintIds = [];
+            },
+            get batchPrintUrl() {
+                return '{{ route('admin.digital-stories.print-batch') }}?ids=' + this.selectedPrintIds.join(',');
             }
         }"
         class="space-y-6"
@@ -415,16 +460,37 @@
 
         <!-- 5. ORDERS DATA TABLE (BucketFlow Standardized) -->
         <div class="bg-night-surface border border-border-subtle rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-            <div class="flex items-center justify-between pb-4 border-b border-border-subtle">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border-subtle">
                 <div>
                     <h3 class="font-heading font-bold text-cream text-base flex items-center gap-2">
                         <i class="fa-solid fa-receipt text-accent"></i>
                         <span>Daftar Pesanan Surat & Undangan</span>
                     </h3>
-                    <p class="text-xs text-neutral-400">Kelola alur pengerjaan dan tindak lanjut pesanan buket</p>
+                    <p class="text-xs text-neutral-400">Kelola alur pengerjaan, tindak lanjut pesanan buket, &amp; centang untuk cetak kartu batch A4</p>
                 </div>
-                <div class="text-xs font-mono text-accent">
-                    Total: {{ method_exists($storiesList, 'total') ? $storiesList->total() : $storiesList->count() }} Pesanan
+                <div class="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        @click="selectReadyToPrint()"
+                        class="px-3 py-1.5 rounded-xl bg-night-bg hover:bg-white/10 text-accent border border-border-subtle text-[11px] font-mono font-semibold transition cursor-pointer flex items-center gap-1.5"
+                        title="Pilih otomatis semua pesanan yang berstatus Siap Cetak QR di halaman ini"
+                    >
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Pilih Siap Cetak</span>
+                    </button>
+                    <a
+                        x-show="selectedPrintIds.length > 0"
+                        x-cloak
+                        :href="batchPrintUrl"
+                        target="_blank"
+                        class="px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-dark text-cream text-[11px] font-mono font-bold transition shadow-md flex items-center gap-1.5"
+                    >
+                        <i class="fa-solid fa-print"></i>
+                        <span>Cetak Batch A4 (<span x-text="selectedPrintIds.length"></span>)</span>
+                    </a>
+                    <div class="text-xs font-mono text-accent pl-1">
+                        Total: {{ method_exists($storiesList, 'total') ? $storiesList->total() : $storiesList->count() }} Pesanan
+                    </div>
                 </div>
             </div>
 
@@ -433,6 +499,15 @@
                 <table class="w-full text-left text-xs">
                     <thead class="text-neutral-400 border-b border-border-subtle text-[11px] uppercase tracking-wider bg-night-bg font-mono">
                         <tr>
+                            <th class="py-3 pl-4 pr-2 w-10">
+                                <input
+                                    type="checkbox"
+                                    :checked="allPageSelected"
+                                    @change="toggleSelectAllPage()"
+                                    aria-label="Pilih semua pesanan di halaman ini untuk cetak batch"
+                                    class="w-4 h-4 rounded border-border-muted bg-night-surface accent-primary cursor-pointer"
+                                >
+                            </th>
                             <th class="py-3 px-4">Kode & Akses</th>
                             <th class="py-3 px-4">Pelanggan & Pesan</th>
                             <th class="py-3 px-4">Template Desain</th>
@@ -443,7 +518,16 @@
                     </thead>
                     <tbody class="divide-y divide-border-subtle">
                         @forelse($storiesList as $story)
-                        <tr class="hover:bg-white/5 transition">
+                        <tr class="hover:bg-white/5 transition" :class="isSelectedForPrint({{ $story->id }}) ? 'bg-primary/10' : ''">
+                            <td class="py-3.5 pl-4 pr-2 align-middle">
+                                <input
+                                    type="checkbox"
+                                    :checked="isSelectedForPrint({{ $story->id }})"
+                                    @change="togglePrintSelect({{ $story->id }})"
+                                    aria-label="Pilih pesanan {{ $story->order_code ?? $story->slug }} untuk cetak batch"
+                                    class="w-4 h-4 rounded border-border-muted bg-night-bg accent-primary cursor-pointer"
+                                >
+                            </td>
                             <!-- Column 1: Order Code & Access/QR -->
                             <td class="py-3.5 px-4">
                                 <div class="flex items-center gap-3">
@@ -670,7 +754,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" class="py-10 text-center text-neutral-400 text-xs">
+                            <td colspan="7" class="py-10 text-center text-neutral-400 text-xs">
                                 <i class="fa-solid fa-inbox text-3xl mb-2 text-neutral-600 block"></i>
                                 Belum ada data pesanan surat atau undangan digital yang cocok dengan filter.
                                 <div class="mt-3">
@@ -689,9 +773,16 @@
             <!-- Mobile Cards View (< 640px) -->
             <div class="mt-4 sm:hidden space-y-3">
                 @forelse($storiesList as $story)
-                <div class="bg-night-bg border border-border-subtle rounded-xl p-4 space-y-3">
+                <div class="bg-night-bg border rounded-xl p-4 space-y-3 transition" :class="isSelectedForPrint({{ $story->id }}) ? 'border-primary ring-1 ring-primary' : 'border-border-subtle'">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-2.5">
+                            <input
+                                type="checkbox"
+                                :checked="isSelectedForPrint({{ $story->id }})"
+                                @change="togglePrintSelect({{ $story->id }})"
+                                aria-label="Pilih pesanan {{ $story->order_code ?? $story->slug }}"
+                                class="w-4 h-4 rounded border-border-muted bg-night-surface accent-primary cursor-pointer shrink-0"
+                            >
                             @if($story->story_type === \App\Domains\DigitalStory\Enums\StoryType::WEDDING_INVITATION)
                                 <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center border border-amber-500/30 shrink-0 text-sm" title="Undangan Pernikahan (Cukup Link)">
                                     <i class="fa-solid fa-ring"></i>
@@ -1286,6 +1377,38 @@
                         </div>
                     </div>
                 </template>
+            </div>
+        </div>
+
+        <!-- FLOATING BATCH PRINT ACTION BAR -->
+        <div
+            x-show="selectedPrintIds.length > 0"
+            x-cloak
+            x-transition
+            class="fixed bottom-4 inset-x-4 sm:left-auto sm:right-6 z-40 sm:max-w-lg bg-night-surface/95 backdrop-blur-md border border-primary/60 rounded-2xl p-3.5 shadow-2xl flex flex-wrap items-center justify-between gap-3"
+        >
+            <div class="min-w-0">
+                <p class="font-mono text-xs font-bold text-cream">
+                    <span x-text="selectedPrintIds.length"></span> Pesanan Dipilih
+                </p>
+                <p class="text-[11px] text-accent truncate" x-text="selectedPrintIds.length === 1 ? '1 pesanan akan memenuhi 1 kertas A4 otomatis' : 'Bisa beda warna & atur qty per kartu di lembar A4'"></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    @click="clearPrintSelection()"
+                    class="px-3 py-2 rounded-xl bg-night-bg hover:bg-white/10 text-neutral-300 text-xs font-mono border border-border-subtle cursor-pointer transition"
+                >
+                    Batal
+                </button>
+                <a
+                    :href="batchPrintUrl"
+                    target="_blank"
+                    class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-cream text-xs font-mono font-bold shadow-lg flex items-center gap-2 transition"
+                >
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak Batch A4</span>
+                </a>
             </div>
         </div>
 

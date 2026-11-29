@@ -5,6 +5,7 @@ import 'lenis/dist/lenis.css';
 import { animate, inView, scroll, stagger } from 'motion';
 import { initHeroFlowerCanvas } from './flower-canvas';
 import { freshFlowersVault } from './fresh-flowers-vault';
+import './print-card-helpers';
 
 window.Alpine = Alpine;
 window.freshFlowersVault = freshFlowersVault;

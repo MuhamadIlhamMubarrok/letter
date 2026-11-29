@@ -94,9 +94,11 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/tracks', [AdminTrackController::class, 'index'])->name('tracks.index');
     Route::post('/tracks', [AdminTrackController::class, 'store'])->name('tracks.store');
     Route::delete('/tracks/{track}', [AdminTrackController::class, 'destroy'])->name('tracks.destroy');
+    Route::get('/digital-stories/print-batch', [AdminStoryController::class, 'printBatch'])->name('digital-stories.print-batch');
     Route::get('/digital-stories/{digitalStory}/guests', [AdminStoryController::class, 'guestLinks'])->name('digital-stories.guests');
     Route::post('/digital-stories/{digitalStory}/guests', [AdminStoryController::class, 'saveGuests'])->name('digital-stories.guests.save');
     Route::get('/digital-stories/{digitalStory}/print', [AdminStoryController::class, 'printCard'])->name('digital-stories.print');
+    Route::patch('/digital-stories/{digitalStory}/print-style', [AdminStoryController::class, 'savePrintStyle'])->name('digital-stories.print-style');
     Route::post('/digital-stories/{digitalStory}/extend', [AdminStoryController::class, 'extendDuration'])->name('digital-stories.extend');
     Route::patch('/digital-stories/{digitalStory}/fulfillment', [AdminStoryController::class, 'updateFulfillmentStatus'])->name('digital-stories.fulfillment');
     Route::post('/digital-stories/intake-link', [AdminStoryController::class, 'createIntake'])->name('digital-stories.intake.create');

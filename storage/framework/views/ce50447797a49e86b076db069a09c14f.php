@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     <title>Cetak Kartu QR Buket — <?php echo e($story->recipient_name); ?> | Maja Flower</title>
 
     <!-- Favicon -->
@@ -17,6 +18,13 @@
 
     <style>
         [x-cloak] { display: none !important; }
+
+        .a4-autofill-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 5mm;
+            background: #ffffff;
+        }
 
         @media print {
             html, body {
@@ -34,14 +42,31 @@
                 margin: 0 !important;
                 box-shadow: none !important;
             }
+            .a4-autofill-sheet {
+                width: 200mm !important;
+                min-height: auto !important;
+                height: auto !important;
+                padding: 0 !important;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
             .print-card-wrapper {
                 box-shadow: none !important;
                 page-break-inside: avoid;
+                break-inside: avoid;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
+            .print-hide-autofill {
+                display: none !important;
+            }
+            .print-show-autofill {
+                display: block !important;
+            }
             @page {
-                margin: 6mm;
+                size: A4 portrait;
+                margin: 5mm;
             }
         }
     </style>
@@ -51,70 +76,10 @@
         ? trim(($story->occasion->icon ? $story->occasion->icon . ' ' : '') . $story->occasion->name)
         : $story->story_type->label();
 
-    $printDesignCatalog = [
-        ['key' => 'floral_kawaii', 'label' => 'Taman Bunga Rimbun', 'icon' => '🌼'],
-        ['key' => 'sweet_bouquet', 'label' => 'Buket Pita Manis', 'icon' => '💐'],
-        ['key' => 'tulip_garden', 'label' => 'Tangkai Tulip Besar', 'icon' => '🌷'],
-        ['key' => 'atelier_classic', 'label' => 'Botanical Elegan', 'icon' => '🌿'],
-    ];
-
-    $printColorPalettes = [
-        'blush_sakura' => [
-            'key' => 'blush_sakura',
-            'label' => 'Blush Sakura',
-            'swatch' => '#F9A8D4',
-            'bg' => '#FFE4EC',
-            'surface' => '#FFF8FA',
-            'accentInk' => '#BE185D',
-            'flower1' => '#F472B6',
-            'flower2' => '#FB7185',
-            'leaf' => '#34D399',
-        ],
-        'sage_botanical' => [
-            'key' => 'sage_botanical',
-            'label' => 'Sage Maja',
-            'swatch' => '#79AE6F',
-            'bg' => '#E8F0E3',
-            'surface' => '#FAF8E8',
-            'accentInk' => '#346739',
-            'flower1' => '#F28482',
-            'flower2' => '#F6BD60',
-            'leaf' => '#5C9052',
-        ],
-        'buttercream_daisy' => [
-            'key' => 'buttercream_daisy',
-            'label' => 'Buttercream',
-            'swatch' => '#FBBF24',
-            'bg' => '#FEF3C7',
-            'surface' => '#FFFDF5',
-            'accentInk' => '#92400E',
-            'flower1' => '#FB923C',
-            'flower2' => '#F472B6',
-            'leaf' => '#65A30D',
-        ],
-        'lilac_dream' => [
-            'key' => 'lilac_dream',
-            'label' => 'Lilac Dream',
-            'swatch' => '#C4B5FD',
-            'bg' => '#EDE9FE',
-            'surface' => '#FAF8FF',
-            'accentInk' => '#6D28D9',
-            'flower1' => '#A78BFA',
-            'flower2' => '#F472B6',
-            'leaf' => '#34D399',
-        ],
-        'clean_white' => [
-            'key' => 'clean_white',
-            'label' => 'Putih Hemat',
-            'swatch' => '#FFFFFF',
-            'bg' => '#FFFFFF',
-            'surface' => '#FFFFFF',
-            'accentInk' => '#346739',
-            'flower1' => '#F472B6',
-            'flower2' => '#FBBF24',
-            'leaf' => '#639659',
-        ],
-    ];
+    $printDesignCatalog = \App\Domains\DigitalStory\Support\PrintCardConfig::designs();
+    $printColorPalettes = \App\Domains\DigitalStory\Support\PrintCardConfig::presets();
+    $savedStyle = \App\Domains\DigitalStory\Support\PrintCardConfig::resolveStyleForStory($story);
+    $cachedQrSvg = $story->generateQrSvg();
 
     $cardExportData = [
         'slug' => $story->slug,
@@ -128,49 +93,19 @@
 <body
     x-data="{
         selectedSize: 'a6',
-        selectedDesign: 'floral_kawaii',
-        selectedPresetKey: 'blush_sakura',
+        selectedDesign: <?php echo \Illuminate\Support\Js::from($savedStyle['design'])->toHtml() ?>,
+        selectedPresetKey: <?php echo \Illuminate\Support\Js::from($savedStyle['preset'])->toHtml() ?>,
         showCustomHex: true,
+        autoFillA4: true,
+        previewMode: 'single',
+        savingStyle: false,
+        saveStyleStatus: '',
         designs: <?php echo \Illuminate\Support\Js::from($printDesignCatalog)->toHtml() ?>,
         presets: <?php echo \Illuminate\Support\Js::from($printColorPalettes)->toHtml() ?>,
-        colors: {
-            bg: '#FFE4EC',
-            surface: '#FFF8FA',
-            accentInk: '#BE185D',
-            flower1: '#F472B6',
-            flower2: '#FB7185',
-            leaf: '#34D399',
-        },
+        colors: <?php echo \Illuminate\Support\Js::from($savedStyle['colors'])->toHtml() ?>,
         cardMeta: <?php echo \Illuminate\Support\Js::from($cardExportData)->toHtml() ?>,
         downloadingCard: false,
         downloadingQr: false,
-        normalizeHex(input) {
-            if (!input) return null;
-            let raw = String(input).trim().replace(/^#/, '');
-            if (/^[0-9a-fA-F]{3}$/.test(raw)) {
-                raw = raw.split('').map(c => c + c).join('');
-            }
-            if (/^[0-9a-fA-F]{6}$/.test(raw)) {
-                return '#' + raw.toUpperCase();
-            }
-            return null;
-        },
-        hexToRgb(hex) {
-            const norm = this.normalizeHex(hex) || '#FFFFFF';
-            const num = parseInt(norm.slice(1), 16);
-            return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
-        },
-        mixHex(hexA, hexB, weightB = 0.5) {
-            const [r1, g1, b1] = this.hexToRgb(hexA);
-            const [r2, g2, b2] = this.hexToRgb(hexB);
-            const w = Math.max(0, Math.min(1, weightB));
-            const toHex = (n) => Math.round(n).toString(16).padStart(2, '0').toUpperCase();
-            return '#' + toHex(r1 * (1 - w) + r2 * w) + toHex(g1 * (1 - w) + g2 * w) + toHex(b1 * (1 - w) + b2 * w);
-        },
-        isDarkHex(hex) {
-            const [r, g, b] = this.hexToRgb(hex);
-            return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
-        },
         applyPreset(key) {
             const p = this.presets[key];
             if (!p) return;
@@ -185,36 +120,41 @@
             };
         },
         updateHexColor(field, value) {
-            const norm = this.normalizeHex(value);
+            const norm = window.majaPrintColorHelpers.normalizeHex(value);
             if (norm) {
                 this.colors[field] = norm;
                 this.selectedPresetKey = 'custom';
             }
         },
         get palette() {
-            const bg = this.normalizeHex(this.colors.bg) || '#FFE4EC';
-            const surface = this.normalizeHex(this.colors.surface) || '#FFF8FA';
-            const accentInk = this.normalizeHex(this.colors.accentInk) || '#BE185D';
-            const flower1 = this.normalizeHex(this.colors.flower1) || '#F472B6';
-            const flower2 = this.normalizeHex(this.colors.flower2) || '#FB7185';
-            const leaf = this.normalizeHex(this.colors.leaf) || '#34D399';
-            const darkSurface = this.isDarkHex(surface);
-
-            return {
-                bg,
-                surface,
-                accentInk,
-                flower1,
-                flower2,
-                leaf,
-                leafLight: this.mixHex(leaf, '#FFFFFF', 0.45),
-                border: this.mixHex(accentInk, surface, 0.48),
-                badgeBg: this.mixHex(flower1, surface, darkSurface ? 0.68 : 0.84),
-                ink: darkSurface ? '#FAF8E8' : this.mixHex(accentInk, '#1F291E', 0.55),
-                muted: darkSurface ? '#E2E8F0' : this.mixHex(accentInk, '#404C3F', 0.3),
-                flowerCenter: '#FDE047',
-                petalLight: '#FFFFFF',
-            };
+            return window.majaPrintColorHelpers.computePalette(this.colors);
+        },
+        async saveCardStyle() {
+            if (this.savingStyle) return;
+            this.savingStyle = true;
+            this.saveStyleStatus = '';
+            try {
+                const csrf = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+                const res = await fetch('<?php echo e(route('admin.digital-stories.print-style', $story)); ?>', {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({
+                        design: this.selectedDesign,
+                        preset: this.selectedPresetKey,
+                        colors: this.colors,
+                    }),
+                });
+                this.saveStyleStatus = res.ok ? 'Tersimpan!' : 'Gagal';
+            } catch (e) {
+                this.saveStyleStatus = 'Gagal';
+            } finally {
+                this.savingStyle = false;
+                setTimeout(() => { this.saveStyleStatus = ''; }, 2500);
+            }
         },
         printCard() {
             window.print();
@@ -595,6 +535,16 @@
 
                 <div class="flex flex-wrap items-center gap-2">
                     <button
+                        @click="saveCardStyle()"
+                        :disabled="savingStyle"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-dark/70 hover:bg-primary-dark text-cream border border-white/20 font-semibold text-xs font-mono transition cursor-pointer disabled:opacity-50"
+                        title="Simpan warna & desain ini ke pesanan (otomatis terpakai saat Cetak Batch)"
+                    >
+                        <span x-text="savingStyle ? 'Menyimpan...' : (saveStyleStatus || 'Simpan Warna')"></span>
+                    </button>
+
+                    <button
                         @click="downloadCardPng()"
                         :disabled="downloadingCard"
                         type="button"
@@ -618,10 +568,10 @@
                         @click="printCard()"
                         type="button"
                         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent text-dark font-bold text-xs font-mono uppercase tracking-wider hover:bg-cream transition shadow-md cursor-pointer"
-                        title="Cetak langsung atau pilih Tujuan: Simpan sebagai PDF"
+                        title="Cetak langsung ke A4 atau Simpan sebagai PDF"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                        <span>Cetak / Simpan PDF</span>
+                        <span x-text="autoFillA4 ? (selectedSize === 'a6' ? 'Cetak 1 A4 (4× A6)' : 'Cetak 1 A4 (10× Kartu)') : 'Cetak 1 Kartu'"></span>
                     </button>
                 </div>
             </div>
@@ -732,31 +682,72 @@
 
     <!-- PRINT PREVIEW SHEET CONTAINER -->
     <main class="max-w-5xl mx-auto px-4 py-8 sm:py-10 flex flex-col items-center justify-center">
-        <!-- Florist Instructions Banner (Screen only) -->
-        <div class="no-print max-w-2xl w-full bg-white border border-primary/20 rounded-2xl p-4 mb-6 shadow-sm flex items-start gap-3">
-            <span class="text-xl">&#127800;</span>
-            <div class="text-xs space-y-1">
-                <strong class="font-heading text-primary block">Bebas Sesuaikan Hex Warna &amp; Cetak Siap Bawa ke Percetakan:</strong>
-                <p class="font-body text-dark/80 leading-relaxed">
-                    Gunakan <strong>Preset</strong> atau ketik langsung kode <strong>Hex Color</strong> (misal <code>#FF6B8B</code>, <code>#1E3A8A</code>, dll.) di toolbar atas untuk mencocokkan wrapping buket. Klik <strong>Download Kartu PNG</strong> (300 DPI) atau <strong>Cetak / Simpan PDF</strong>.
-                </p>
+        <!-- Florist Instructions & A4 Auto-Fill Bar (Screen only) -->
+        <div class="no-print max-w-3xl w-full bg-white border border-primary/20 rounded-2xl p-4 mb-6 shadow-sm space-y-3">
+            <div class="flex items-start gap-3">
+                <span class="text-xl">&#127800;</span>
+                <div class="text-xs space-y-1 flex-1">
+                    <strong class="font-heading text-primary block">Penuhi 1 Kertas A4 Otomatis &amp; Simpan Warna Per Kartu:</strong>
+                    <p class="font-body text-dark/80 leading-relaxed">
+                        Saat mencetak 1 pesanan, mode <strong>Penuhi 1 Lembar A4</strong> otomatis menggandakan kartu ini menjadi <strong x-text="selectedSize === 'a6' ? '4 kartu A6 (2×2)' : '10 kartu 90×55mm (2×5)'"></strong> dalam 1 lembar A4 agar tidak boros kertas.
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-primary/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label class="inline-flex items-center gap-2 font-semibold text-dark cursor-pointer">
+                    <input type="checkbox" x-model="autoFillA4" class="w-4 h-4 accent-primary rounded cursor-pointer">
+                    <span>Penuhi 1 Lembar A4 saat Cetak (<span x-text="selectedSize === 'a6' ? '4× A6' : '10× Kartu Nama'"></span>)</span>
+                </label>
+
+                <div class="flex items-center gap-2">
+                    <div x-show="autoFillA4" class="inline-flex rounded-lg bg-cream-light p-0.5 border border-primary/15 font-mono text-[11px]">
+                        <button
+                            type="button"
+                            @click="previewMode = 'single'"
+                            class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                            :class="previewMode === 'single' ? 'bg-primary text-cream font-bold' : 'text-dark-muted hover:text-dark'"
+                        >
+                            Edit 1 Kartu
+                        </button>
+                        <button
+                            type="button"
+                            @click="previewMode = 'a4'"
+                            class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                            :class="previewMode === 'a4' ? 'bg-primary text-cream font-bold' : 'text-dark-muted hover:text-dark'"
+                        >
+                            Pratinjau Lembar A4
+                        </button>
+                    </div>
+
+                    <a
+                        href="<?php echo e(route('admin.digital-stories.print-batch', ['ids' => $story->id])); ?>"
+                        class="px-2.5 py-1.5 rounded-lg bg-cream hover:bg-cream-dark text-dark font-mono text-[11px] font-semibold border border-primary/20 transition"
+                    >
+                        Studio Batch A4 &rarr;
+                    </a>
+                </div>
             </div>
         </div>
 
-        <!-- THE PHYSICAL PRINT PREVIEW WRAPPER -->
-        <div class="print-area w-full flex items-center justify-center">
+        <!-- THE PHYSICAL PRINT PREVIEW WRAPPER (Single Card Studio) -->
+        <div
+            class="print-area w-full flex items-center justify-center"
+            x-show="!autoFillA4 || previewMode === 'single'"
+            :class="autoFillA4 ? 'print-hide-autofill' : ''"
+        >
             <!-- A6 Preview -->
             <div id="qr-card-container-a6" x-show="selectedSize === 'a6'" x-cloak>
                 <?php if (isset($component)) { $__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-print','data' => ['story' => $story,'size' => 'a6']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-print','data' => ['story' => $story,'size' => 'a6','qrSvgHtml' => $cachedQrSvg]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('story.qr-card-print'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['story' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($story),'size' => 'a6']); ?>
+<?php $component->withAttributes(['story' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($story),'size' => 'a6','qrSvgHtml' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($cachedQrSvg)]); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a)): ?>
@@ -773,14 +764,14 @@
             <div id="qr-card-container-business" x-show="selectedSize === 'business-card'" x-cloak>
                 <?php if (isset($component)) { $__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-print','data' => ['story' => $story,'size' => 'business-card']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-print','data' => ['story' => $story,'size' => 'business-card','qrSvgHtml' => $cachedQrSvg]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('story.qr-card-print'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['story' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($story),'size' => 'business-card']); ?>
+<?php $component->withAttributes(['story' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($story),'size' => 'business-card','qrSvgHtml' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($cachedQrSvg)]); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a)): ?>
@@ -792,6 +783,74 @@
 <?php unset($__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a); ?>
 <?php endif; ?>
             </div>
+        </div>
+
+        <!-- A4 AUTO-FILL SHEET (4x A6 or 10x Business Card on 1 A4 Sheet) -->
+        <div
+            class="print-area w-full overflow-x-auto"
+            x-show="autoFillA4 && previewMode === 'a4'"
+            x-cloak
+            :class="autoFillA4 ? 'print-show-autofill' : 'print-hide-autofill'"
+        >
+            <section class="a4-autofill-sheet mx-auto shadow-xl border border-primary/15">
+                <!-- 4x A6 Grid (Fit-A4 93% = 97.65x137.64mm each) -->
+                <div x-show="selectedSize === 'a6'" class="grid grid-cols-2 justify-center content-start" style="gap: 2.5mm;">
+                    <?php for($copy = 0; $copy < 4; $copy++): ?>
+                        <div style="width: 97.65mm; height: 137.64mm; overflow: hidden;">
+                            <div style="width: 105mm; height: 148mm; transform: scale(0.93); transform-origin: top left;">
+                                <?php if (isset($component)) { $__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-print','data' => ['story' => $story,'size' => 'a6','idPrefix' => 'qr-sheet-a6','isBatch' => true,'qrSvgHtml' => $cachedQrSvg]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('story.qr-card-print'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['story' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($story),'size' => 'a6','idPrefix' => 'qr-sheet-a6','isBatch' => true,'qrSvgHtml' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($cachedQrSvg)]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a)): ?>
+<?php $attributes = $__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a; ?>
+<?php unset($__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a)): ?>
+<?php $component = $__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a; ?>
+<?php unset($__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a); ?>
+<?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+
+                <!-- 10x Business Card Grid (90x55mm actual size) -->
+                <div x-show="selectedSize === 'business-card'" class="grid grid-cols-2 justify-center content-start" style="gap: 2.5mm;">
+                    <?php for($copy = 0; $copy < 10; $copy++): ?>
+                        <div style="width: 90mm; height: 55mm; overflow: hidden;">
+                            <?php if (isset($component)) { $__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.qr-card-print','data' => ['story' => $story,'size' => 'business-card','idPrefix' => 'qr-sheet-biz','isBatch' => true,'qrSvgHtml' => $cachedQrSvg]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('story.qr-card-print'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['story' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($story),'size' => 'business-card','idPrefix' => 'qr-sheet-biz','isBatch' => true,'qrSvgHtml' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($cachedQrSvg)]); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a)): ?>
+<?php $attributes = $__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a; ?>
+<?php unset($__attributesOriginalbd3c7f6f12e3961f04a6c744ab6ea29a); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a)): ?>
+<?php $component = $__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a; ?>
+<?php unset($__componentOriginalbd3c7f6f12e3961f04a6c744ab6ea29a); ?>
+<?php endif; ?>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+            </section>
         </div>
 
         <!-- Direct Link & Edit Button -->
