@@ -39,7 +39,13 @@ class DeleteStoryAction
                 || StoryTrack::where('file_path', $audioPath)->exists()
             );
 
-            if ($audioPath && ! str_starts_with($audioPath, 'http') && ! $isSharedAudio && Storage::disk('public')->exists($audioPath)) {
+            if (
+                $audioPath
+                && ! str_starts_with($audioPath, 'http')
+                && ! str_starts_with(ltrim($audioPath, '/'), 'music/')
+                && ! $isSharedAudio
+                && Storage::disk('public')->exists($audioPath)
+            ) {
                 Storage::disk('public')->delete($audioPath);
             }
 

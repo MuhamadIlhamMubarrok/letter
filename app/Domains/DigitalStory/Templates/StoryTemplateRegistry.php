@@ -85,6 +85,8 @@ class StoryTemplateRegistry
         $story->fulfillment_status = StoryFulfillmentStatus::COMPLETED;
         $story->created_at = Carbon::now()->subDays(14);
         $story->expired_at = null;
+        $story->audio_path = DigitalStory::defaultAudioPath();
+        $story->audio_title = DigitalStory::defaultAudioTitle();
 
         if ($isWedding) {
             $isCute = $template === StoryTemplateKey::WEDDING_CUTE_PASTEL;
@@ -96,8 +98,6 @@ class StoryTemplateRegistry
                 $story->sender_name = 'Keluarga Bpk. Bambang & Ibu Nur';
                 $story->recipient_name = 'Teman-teman & Sahabat Tercinta';
                 $story->theme = StoryTemplateTheme::ROMANTIC_ROSE;
-                $story->audio_path = 'https://assets.mixkit.co/music/preview/mixkit-romantic-moment-1144.mp3';
-                $story->audio_title = 'Sweet Pastel Romance (Acoustic Joy)';
                 $story->metadata = [
                     'groom_nickname' => 'Daffa',
                     'bride_nickname' => 'Caca',
@@ -120,8 +120,6 @@ class StoryTemplateRegistry
                 $story->sender_name = 'Keluarga Bpk. Ir. H. Bambang Kusuma & Ibu Hj. Ratna Sari';
                 $story->recipient_name = 'Tamu Undangan Yang Terhormat';
                 $story->theme = StoryTemplateTheme::RUSTIC_BOTANICAL;
-                $story->audio_path = 'https://assets.mixkit.co/music/preview/mixkit-wedding-acoustic-guitar-384.mp3';
-                $story->audio_title = 'Canon in D (Classical Heritage Strings)';
                 $story->metadata = [
                     'groom_nickname' => 'Arya',
                     'bride_nickname' => 'Dyah',
@@ -144,8 +142,6 @@ class StoryTemplateRegistry
                 $story->sender_name = 'Keluarga Bpk. William Adisurya & Ibu Jessica Widjaja';
                 $story->recipient_name = 'Distinguished VIP Guests';
                 $story->theme = StoryTemplateTheme::MODERN_EMERALD;
-                $story->audio_path = 'https://assets.mixkit.co/music/preview/mixkit-wedding-acoustic-guitar-384.mp3';
-                $story->audio_title = 'Grand Nocturne in Gold (Royal Piano)';
                 $story->metadata = [
                     'groom_nickname' => 'Leo',
                     'bride_nickname' => 'Kim',
@@ -168,8 +164,6 @@ class StoryTemplateRegistry
                 $story->sender_name = 'Keluarga Bpk. Hendra & Ibu Sinta';
                 $story->recipient_name = 'Tamu Undangan Yang Berbahagia';
                 $story->theme = StoryTemplateTheme::MODERN_EMERALD;
-                $story->audio_path = 'https://assets.mixkit.co/music/preview/mixkit-wedding-acoustic-guitar-384.mp3';
-                $story->audio_title = 'Canon in D (Acoustic Guitar Romance)';
                 $story->metadata = [
                     'groom_nickname' => 'Rian',
                     'bride_nickname' => 'Adinda',
@@ -246,8 +240,6 @@ class StoryTemplateRegistry
             $story->theme = StoryTemplateTheme::ROMANTIC_ROSE;
             // 2 Years, 4 Months, 18 Days ago for the love counter demo
             $story->event_date = Carbon::now()->subYears(2)->subMonths(4)->subDays(18);
-            $story->audio_path = 'https://assets.mixkit.co/music/preview/mixkit-romantic-moment-1144.mp3';
-            $story->audio_title = 'Acoustic Melody of Love';
             $story->message = "Sayangku Adinda,\n\nTerima kasih telah selalu menjadi alasan di balik setiap senyumanku dan tempat ternyaman untuk pulang di setiap lelahku.\n\nBuket bunga ini mungkin kelak akan mengering, tetapi rasa kagum, kasih sayang, dan komitmenku padamu akan selalu mekar dan bertumbuh setiap hari.\n\nTerima kasih untuk setiap tawa, obrolan larut malam, dan kehangatan yang kamu hadirkan dalam hidupku. Selamat hari jadian kita yang istimewa. Aku mencintaimu, kemarin, hari ini, dan selamanya.";
 
             // Romantic Polaroid Media

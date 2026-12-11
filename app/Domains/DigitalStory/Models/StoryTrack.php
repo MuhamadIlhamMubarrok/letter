@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
 
 class StoryTrack extends Model
 {
@@ -57,15 +56,11 @@ class StoryTrack extends Model
     }
 
     /**
-     * Resolve dynamic public playback URL from relative storage path or external URL.
+     * Resolve dynamic public playback URL from relative storage path, public/music asset, or external URL.
      */
     public function getAudioUrlAttribute(): string
     {
-        if (str_starts_with($this->file_path, 'http://') || str_starts_with($this->file_path, 'https://')) {
-            return $this->file_path;
-        }
-
-        return Storage::disk('public')->url($this->file_path);
+        return (string) DigitalStory::resolveAudioUrl($this->file_path);
     }
 
     /**

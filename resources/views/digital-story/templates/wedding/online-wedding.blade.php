@@ -144,8 +144,8 @@
     ];
 
     // Audio path
-    $audioTrack = $story->audio_url ?: ($story->audio_path ?: 'https://assets.mixkit.co/music/preview/mixkit-wedding-acoustic-guitar-384.mp3');
-    $audioTitle = $story->audio_title ?: 'Canon in D (Acoustic Romance)';
+    $audioTrack = $story->audio_url ?: \App\Domains\DigitalStory\Models\DigitalStory::defaultAudioUrl();
+    $audioTitle = $story->audio_title ?: \App\Domains\DigitalStory\Models\DigitalStory::defaultAudioTitle();
     $audioStartSec = (float) ($story->audio_start_sec ?? 0);
     $audioEndSec = $story->audio_end_sec !== null ? (float) $story->audio_end_sec : null;
 

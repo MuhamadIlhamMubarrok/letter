@@ -1531,4 +1531,80 @@ class DigitalStoryTest extends TestCase
         $singleRes->assertSee('Penuhi 1 Lembar A4 saat Cetak');
         $singleRes->assertSee('#1E293B');
     }
+
+    /**
+     * Ensure every message and wedding template uses the local Christina Perri - A Thousand Years
+     * audio file by default (for previews and stories without custom audio), while preserving custom audio.
+     */
+    public function test_all_templates_and_library_use_default_local_thousand_years_audio(): void
+    {
+        $expectedAudioUrl = DigitalStory::defaultAudioUrl();
+        $expectedTitle = DigitalStory::defaultAudioTitle();
+
+        $this->assertStringContainsString('/music/Christina%20Perri%20-%20A%20Thousand%20Years', $expectedAudioUrl);
+        $this->assertStringContainsString('%26', $expectedAudioUrl);
+        $this->assertEquals('Christina Perri - A Thousand Years (Piano Cover)', $expectedTitle);
+
+        // 1. All 9 template live previews use the local default track and never Mixkit
+        foreach (StoryTemplateKey::cases() as $template) {
+            $preview = $this->get(route('story.public.preview', ['templateKey' => $template->value]));
+            $preview->assertStatus(200);
+            $preview->assertSee('src="' . $expectedAudioUrl . '"', false);
+            $preview->assertDontSee('assets.mixkit.co', false);
+        }
+
+        // 2. Published story without custom audio falls back to the local default track
+        $storyWithoutAudio = DigitalStory::create([
+            'slug' => 'default-audio-fallback-' . uniqid(),
+            'story_type' => StoryType::WEDDING_INVITATION,
+            'template_key' => StoryTemplateKey::ONLINE_WEDDING,
+            'duration_plan' => StoryDurationPlan::ONE_YEAR,
+            'status' => StoryStatus::ACTIVE,
+            'theme' => StoryTemplateTheme::MODERN_EMERALD,
+            'title' => 'Pernikahan Tanpa Audio Custom',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Dina',
+            'message' => 'Mohon doa restu untuk pernikahan kami.',
+            'audio_path' => null,
+            'audio_title' => null,
+        ]);
+
+        $fallbackRes = $this->get(route('story.public.show', ['slug' => $storyWithoutAudio->slug]));
+        $fallbackRes->assertStatus(200);
+        $fallbackRes->assertSee('src="' . $expectedAudioUrl . '"', false);
+        $fallbackRes->assertDontSee('assets.mixkit.co', false);
+
+        // 3. Published story WITH custom audio keeps its custom audio track
+        $storyWithCustomAudio = DigitalStory::create([
+            'slug' => 'custom-audio-keep-' . uniqid(),
+            'story_type' => StoryType::LOVE_LETTER,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER,
+            'duration_plan' => StoryDurationPlan::ONE_YEAR,
+            'status' => StoryStatus::ACTIVE,
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE,
+            'title' => 'Surat Dengan Audio Custom',
+            'sender_name' => 'Andi',
+            'recipient_name' => 'Maya',
+            'message' => 'Surat dengan lagu pilihan sendiri.',
+            'audio_path' => 'stories/audio/custom-song.mp3',
+            'audio_title' => 'Lagu Pilihan Sendiri',
+        ]);
+
+        $customRes = $this->get(route('story.public.show', ['slug' => $storyWithCustomAudio->slug]));
+        $customRes->assertStatus(200);
+        $customRes->assertSee('stories/audio/custom-song.mp3', false);
+        $customRes->assertDontSee($expectedAudioUrl, false);
+
+        // 4. StoryTrack library preset migrated cleanly to local default track
+        $presetTrack = StoryTrack::where('file_path', DigitalStory::defaultAudioPath())->first();
+        $this->assertNotNull($presetTrack);
+        $this->assertEquals($expectedAudioUrl, $presetTrack->audio_url);
+        $this->assertEquals($expectedTitle, $presetTrack->display_title);
+        $this->assertDatabaseMissing('story_tracks', [
+            'file_path' => 'https://assets.mixkit.co/music/preview/mixkit-romantic-moment-1144.mp3',
+        ]);
+        $this->assertDatabaseMissing('story_tracks', [
+            'file_path' => 'https://assets.mixkit.co/music/preview/mixkit-wedding-acoustic-guitar-384.mp3',
+        ]);
+    }
 }

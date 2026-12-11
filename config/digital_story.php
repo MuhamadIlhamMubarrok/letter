@@ -17,6 +17,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Default Background Audio Configuration
+    |--------------------------------------------------------------------------
+    */
+    'default_audio' => [
+        'path' => env(
+            'DIGITAL_STORY_DEFAULT_AUDIO_PATH',
+            'music/Christina Perri - A Thousand Years Piano Cover with Strings (with Lyrics & PIANO SHEET).mp3'
+        ),
+        'title' => env(
+            'DIGITAL_STORY_DEFAULT_AUDIO_TITLE',
+            'Christina Perri - A Thousand Years (Piano Cover)'
+        ),
+        'artist' => env(
+            'DIGITAL_STORY_DEFAULT_AUDIO_ARTIST',
+            'Christina Perri'
+        ),
+        'track_title' => env(
+            'DIGITAL_STORY_DEFAULT_AUDIO_TRACK_TITLE',
+            'A Thousand Years (Piano Cover)'
+        ),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Upload Limits (Kilobytes & Counts)
     |--------------------------------------------------------------------------
     */

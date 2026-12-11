@@ -111,7 +111,12 @@ class ResolveStoryAudioAction
         }
 
         $oldPath = $existingStory->audio_path;
-        if (str_starts_with($oldPath, 'http://') || str_starts_with($oldPath, 'https://') || str_starts_with($oldPath, 'stories/tracks/')) {
+        if (
+            str_starts_with($oldPath, 'http://')
+            || str_starts_with($oldPath, 'https://')
+            || str_starts_with($oldPath, 'stories/tracks/')
+            || str_starts_with(ltrim($oldPath, '/'), 'music/')
+        ) {
             return;
         }
 

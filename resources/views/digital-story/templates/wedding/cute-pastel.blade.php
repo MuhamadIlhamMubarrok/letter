@@ -137,8 +137,8 @@
     ];
 
     // Audio path
-    $audioTrack = $story->audio_url ?: ($story->audio_path ?: 'https://assets.mixkit.co/music/preview/mixkit-romantic-moment-1144.mp3');
-    $audioTitle = $story->audio_title ?: 'Sweet Pastel Romance (Acoustic Joy)';
+    $audioTrack = $story->audio_url ?: \App\Domains\DigitalStory\Models\DigitalStory::defaultAudioUrl();
+    $audioTitle = $story->audio_title ?: \App\Domains\DigitalStory\Models\DigitalStory::defaultAudioTitle();
     $audioStartSec = (float) ($story->audio_start_sec ?? 0);
     $audioEndSec = $story->audio_end_sec !== null ? (float) $story->audio_end_sec : null;
 

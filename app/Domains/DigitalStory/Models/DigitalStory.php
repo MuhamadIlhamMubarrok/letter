@@ -266,19 +266,65 @@ class DigitalStory extends Model
     }
 
     /**
+     * Resolve relative or external audio path into a playable URL.
+     * Supports external URLs, public/music/* static assets (with RFC 3986 encoding), and storage/public paths.
+     */
+    public static function resolveAudioUrl(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $normalized = ltrim($path, '/');
+        if (str_starts_with($normalized, 'music/')) {
+            $encoded = implode('/', array_map('rawurlencode', explode('/', $normalized)));
+
+            return asset($encoded);
+        }
+
+        return Storage::disk('public')->url($path);
+    }
+
+    /**
+     * Default relative audio path from application configuration.
+     */
+    public static function defaultAudioPath(): string
+    {
+        return (string) config(
+            'digital_story.default_audio.path',
+            'music/Christina Perri - A Thousand Years Piano Cover with Strings (with Lyrics & PIANO SHEET).mp3'
+        );
+    }
+
+    /**
+     * Default display audio title from application configuration.
+     */
+    public static function defaultAudioTitle(): string
+    {
+        return (string) config(
+            'digital_story.default_audio.title',
+            'Christina Perri - A Thousand Years (Piano Cover)'
+        );
+    }
+
+    /**
+     * Default playable audio URL for templates without a custom track.
+     */
+    public static function defaultAudioUrl(): string
+    {
+        return (string) self::resolveAudioUrl(self::defaultAudioPath());
+    }
+
+    /**
      * Get audio playback URL.
      */
     public function getAudioUrlAttribute(): ?string
     {
-        if (! $this->audio_path) {
-            return null;
-        }
-
-        if (str_starts_with($this->audio_path, 'http://') || str_starts_with($this->audio_path, 'https://')) {
-            return $this->audio_path;
-        }
-
-        return Storage::disk('public')->url($this->audio_path);
+        return self::resolveAudioUrl($this->audio_path);
     }
 
     /**

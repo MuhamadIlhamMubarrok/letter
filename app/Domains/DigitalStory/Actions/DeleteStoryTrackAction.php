@@ -20,8 +20,12 @@ class DeleteStoryTrackAction
             $path = $track->file_path;
             $track->delete();
 
-            $isLocal = $path && ! str_starts_with($path, 'http://') && ! str_starts_with($path, 'https://');
-            if ($isLocal && ! DigitalStory::where('audio_path', $path)->exists() && Storage::disk('public')->exists($path)) {
+            $isLocalStorage = $path
+                && ! str_starts_with($path, 'http://')
+                && ! str_starts_with($path, 'https://')
+                && ! str_starts_with(ltrim($path, '/'), 'music/');
+
+            if ($isLocalStorage && ! DigitalStory::where('audio_path', $path)->exists() && Storage::disk('public')->exists($path)) {
                 Storage::disk('public')->delete($path);
             }
         });
