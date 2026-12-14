@@ -214,6 +214,10 @@ window.majaBatchPrintStudio = function (config) {
         setActiveDesign(designKey) {
             if (!this.activeStoryId || !this.styles[this.activeStoryId]) return;
             this.styles[this.activeStoryId].design = designKey;
+            const matched = this.designs.find((d) => d.key === designKey);
+            if (matched?.recommendedPreset && this.presets[matched.recommendedPreset]) {
+                this.applyPresetToActive(matched.recommendedPreset);
+            }
         },
 
         applyPresetToActive(presetKey) {

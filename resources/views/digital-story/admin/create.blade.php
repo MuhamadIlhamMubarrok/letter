@@ -223,6 +223,16 @@
                     @endforeach
                 </div>
 
+                <!-- Kustomisasi Bingkai, Ornamen & Gaya Kartu (Khusus Surat Digital) -->
+                <div x-show="storyType === 'love_letter'">
+                    <x-story.letter-card-customizer
+                        :initialFrame="old('card_frame')"
+                        :initialOrnament="old('card_ornament')"
+                        :initialStyle="old('card_style')"
+                        templateModel="selectedTemplate"
+                    />
+                </div>
+
                 <!-- Wedding Invitation Templates Grid -->
                 <div x-show="storyType === 'wedding_invitation'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     @foreach($weddingTemplates as $tpl)

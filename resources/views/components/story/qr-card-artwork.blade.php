@@ -119,6 +119,31 @@
         <!-- Soft Sparkle & Heart -->
         <path id="{{ $defsId }}-sparkle" d="M 0 -16 Q 2.5 -2.5 16 0 Q 2.5 2.5 0 16 Q -2.5 2.5 -16 0 Q -2.5 -2.5 0 -16 Z" :fill="palette.flowerCenter" />
         <path id="{{ $defsId }}-heart" d="M 0 9 C -14 -2, -16 -14, -6 -16 C -1 -17, 0 -10, 0 -10 C 0 -10, 1 -17, 6 -16 C 16 -14, 14 -2, 0 9 Z" :fill="palette.flower1" opacity="0.82" />
+
+        <!-- Luxury Diamond Starburst Crest (Royal Emerald & Maja Signature) -->
+        <g id="{{ $defsId }}-crest">
+            <polygon points="0,-24 18,0 0,24 -18,0" fill="none" :stroke="palette.accentInk" stroke-width="2.5" />
+            <polygon points="0,-15 11,0 0,15 -11,0" :fill="palette.flower1" opacity="0.85" />
+            <circle cx="0" cy="0" r="4.5" :fill="palette.flower2" />
+            <line x1="-58" y1="0" x2="-24" y2="0" :stroke="palette.accentInk" stroke-width="2" stroke-opacity="0.7" />
+            <line x1="24" y1="0" x2="58" y2="0" :stroke="palette.accentInk" stroke-width="2" stroke-opacity="0.7" />
+            <circle cx="-64" cy="0" r="3" :fill="palette.accentInk" opacity="0.8" />
+            <circle cx="64" cy="0" r="3" :fill="palette.accentInk" opacity="0.8" />
+        </g>
+
+        <!-- Vintage Wax Seal Medallion -->
+        <g id="{{ $defsId }}-wax">
+            <circle cx="0" cy="0" r="26" :fill="palette.flower1" opacity="0.92" />
+            <circle cx="0" cy="0" r="20" fill="none" :stroke="palette.surface" stroke-width="2" stroke-dasharray="4 3" opacity="0.85" />
+            <path d="M 0 7 C -9 -1, -10 -9, -4 -10 C -1 -10.5, 0 -6, 0 -6 C 0 -6, 1 -10.5, 4 -10 C 10 -9, 9 -1, 0 7 Z" :fill="palette.surface" opacity="0.9" />
+        </g>
+
+        <!-- Retro Washi Tape Strip -->
+        <g id="{{ $defsId }}-washi">
+            <rect x="-78" y="-18" width="156" height="36" rx="4" :fill="palette.flower1" opacity="0.72" />
+            <line x1="-74" y1="-12" x2="74" y2="-12" :stroke="palette.surface" stroke-width="1.8" stroke-dasharray="8 6" opacity="0.75" />
+            <line x1="-74" y1="12" x2="74" y2="12" :stroke="palette.surface" stroke-width="1.8" stroke-dasharray="8 6" opacity="0.75" />
+        </g>
     </defs>
 
     <!-- 1. Full Card Pastel/Custom Background -->
@@ -276,6 +301,101 @@
         @endif
     </g>
 
+    <!-- DESIGN 5: MAJA DARK BOTANICAL (SIGNATURE WEBSITE THEME) -->
+    <g x-show="selectedDesign === 'maja_signature'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-foliage" transform="translate(65, 290) rotate(-18) scale(2.25)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(985, 290) scale(-2.25, 2.25) rotate(-18)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(65, 1190) scale(2.25, -2.25) rotate(-18)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(985, 1190) scale(-2.25, -2.25) rotate(-18)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(260, 70) rotate(74) scale(1.65)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(790, 70) scale(-1.65, 1.65) rotate(74)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(260, 1410) scale(1.65, -1.65) rotate(74)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(790, 1410) scale(-1.65, -1.65) rotate(74)" />
+            <rect x="44" y="54" width="962" height="1372" rx="52" fill="none" :stroke="palette.accentInk" stroke-opacity="0.35" stroke-width="3" />
+        @else
+            <use href="#{{ $defsId }}-foliage" transform="translate(32, 185) rotate(-15) scale(1.45)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(868, 185) scale(-1.45, 1.45) rotate(-15)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(32, 365) scale(1.45, -1.45) rotate(-15)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(868, 365) scale(-1.45, -1.45) rotate(-15)" />
+            <rect x="24" y="20" width="852" height="510" rx="34" fill="none" :stroke="palette.accentInk" stroke-opacity="0.35" stroke-width="2.5" />
+        @endif
+    </g>
+
+    <!-- DESIGN 6: MIDNIGHT ROSE (DARK OBSIDIAN LUXURY ROSE) -->
+    <g x-show="selectedDesign === 'midnight_rose'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-foliage" transform="translate(85, 250) rotate(-10) scale(1.9)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(965, 250) scale(-1.9, 1.9) rotate(-10)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(105, 118) scale(2.35)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(945, 118) scale(2.05)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(105, 1365) scale(2.05)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(945, 1365) scale(2.35)" />
+            <use href="#{{ $defsId }}-blossom" transform="translate(265, 92) scale(1.4)" />
+            <use href="#{{ $defsId }}-blossom" transform="translate(785, 1390) scale(1.4)" />
+        @else
+            <use href="#{{ $defsId }}-peony" transform="translate(66, 76) scale(1.55)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(834, 76) scale(1.35)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(66, 474) scale(1.35)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(834, 474) scale(1.55)" />
+        @endif
+    </g>
+
+    <!-- DESIGN 7: ROYAL EMERALD & GOLD (LUXURY ARCHITECTURAL FRAME) -->
+    <g x-show="selectedDesign === 'royal_emerald'">
+        @if($isA6)
+            <rect x="38" y="48" width="974" height="1384" rx="18" fill="none" :stroke="palette.accentInk" stroke-width="4" stroke-opacity="0.7" />
+            <rect x="54" y="64" width="942" height="1352" rx="12" fill="none" :stroke="palette.accentInk" stroke-width="1.8" stroke-opacity="0.45" />
+            <!-- Gold Corner Filigree Brackets -->
+            <path d="M 68 158 L 68 82 L 144 82" fill="none" :stroke="palette.accentInk" stroke-width="5" stroke-linecap="square" />
+            <path d="M 982 158 L 982 82 L 906 82" fill="none" :stroke="palette.accentInk" stroke-width="5" stroke-linecap="square" />
+            <path d="M 68 1322 L 68 1398 L 144 1398" fill="none" :stroke="palette.accentInk" stroke-width="5" stroke-linecap="square" />
+            <path d="M 982 1322 L 982 1398 L 906 1398" fill="none" :stroke="palette.accentInk" stroke-width="5" stroke-linecap="square" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(82, 230) rotate(-14) scale(1.65)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(968, 1250) scale(-1.65, -1.65) rotate(-14)" />
+        @else
+            <rect x="22" y="18" width="856" height="514" rx="14" fill="none" :stroke="palette.accentInk" stroke-width="3.2" stroke-opacity="0.7" />
+            <rect x="34" y="30" width="832" height="490" rx="8" fill="none" :stroke="palette.accentInk" stroke-width="1.5" stroke-opacity="0.45" />
+            <path d="M 46 92 L 46 42 L 96 42" fill="none" :stroke="palette.accentInk" stroke-width="4" />
+            <path d="M 854 92 L 854 42 L 804 42" fill="none" :stroke="palette.accentInk" stroke-width="4" />
+            <path d="M 46 458 L 46 508 L 96 508" fill="none" :stroke="palette.accentInk" stroke-width="4" />
+            <path d="M 854 458 L 854 508 L 804 508" fill="none" :stroke="palette.accentInk" stroke-width="4" />
+        @endif
+    </g>
+
+    <!-- DESIGN 8: VINTAGE ENVELOPE (HERITAGE KRAFT & WAX SEAL) -->
+    <g x-show="selectedDesign === 'vintage_wax'">
+        @if($isA6)
+            <rect x="42" y="54" width="966" height="1372" rx="22" fill="none" :stroke="palette.accentInk" stroke-width="3" stroke-dasharray="16 10" stroke-opacity="0.55" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(86, 260) rotate(-12) scale(1.9)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(964, 260) scale(-1.9, 1.9) rotate(-12)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(86, 1220) scale(1.9, -1.9) rotate(-12)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(964, 1220) scale(-1.9, -1.9) rotate(-12)" />
+            <line x1="90" y1="90" x2="960" y2="90" :stroke="palette.accentInk" stroke-width="1.8" stroke-opacity="0.4" />
+            <line x1="90" y1="1390" x2="960" y2="1390" :stroke="palette.accentInk" stroke-width="1.8" stroke-opacity="0.4" />
+        @else
+            <rect x="24" y="20" width="852" height="510" rx="16" fill="none" :stroke="palette.accentInk" stroke-width="2.5" stroke-dasharray="12 8" stroke-opacity="0.55" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(38, 170) rotate(-10) scale(1.25)" />
+            <use href="#{{ $defsId }}-foliage" transform="translate(862, 380) scale(-1.25, -1.25) rotate(-10)" />
+        @endif
+    </g>
+
+    <!-- DESIGN 9: RETRO POLAROID (SCRAPBOOK WASHI TAPE) -->
+    <g x-show="selectedDesign === 'retro_polaroid'">
+        @if($isA6)
+            <!-- Diagonal Retro Corner Stripes & Scrapbook Accents -->
+            <rect x="48" y="64" width="954" height="1352" rx="26" fill="none" :stroke="palette.flower1" stroke-width="4" stroke-opacity="0.45" />
+            <use href="#{{ $defsId }}-blossom" transform="translate(110, 128) scale(1.45)" />
+            <use href="#{{ $defsId }}-blossom" transform="translate(940, 1352) scale(1.45)" />
+            <use href="#{{ $defsId }}-heart" transform="translate(932, 124) scale(1.8)" />
+            <use href="#{{ $defsId }}-heart" transform="translate(118, 1356) scale(1.8)" />
+        @else
+            <rect x="26" y="22" width="848" height="506" rx="18" fill="none" :stroke="palette.flower1" stroke-width="3" stroke-opacity="0.45" />
+            <use href="#{{ $defsId }}-blossom" transform="translate(64, 72) scale(1.05)" />
+            <use href="#{{ $defsId }}-blossom" transform="translate(836, 478) scale(1.05)" />
+        @endif
+    </g>
+
     <!-- 3. CLEAN SAFE INNER PANEL (Keeps 100% of Text & QR Ultra-Readable while Big Flowers Frame Around & Behind!) -->
     @if($isA6)
         <rect
@@ -352,6 +472,80 @@
             <use href="#{{ $defsId }}-blossom" transform="translate(826, 62) scale(0.8)" />
             <use href="#{{ $defsId }}-blossom" transform="translate(74, 488) scale(0.8)" />
             <use href="#{{ $defsId }}-blossom" transform="translate(826, 488) scale(0.8)" />
+        @endif
+    </g>
+
+    <!-- FOREGROUND ACCENTS: MAJA DARK BOTANICAL -->
+    <g x-show="selectedDesign === 'maja_signature'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-crest" transform="translate(525, 128) scale(1.35)" />
+            <use href="#{{ $defsId }}-crest" transform="translate(525, 1352) scale(1.35)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(112, 146) scale(1.45)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(938, 146) scale(1.45)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(112, 1334) scale(1.45)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(938, 1334) scale(1.45)" />
+        @else
+            <use href="#{{ $defsId }}-crest" transform="translate(450, 44) scale(0.85)" />
+            <use href="#{{ $defsId }}-crest" transform="translate(450, 506) scale(0.85)" />
+        @endif
+    </g>
+
+    <!-- FOREGROUND ACCENTS: MIDNIGHT ROSE -->
+    <g x-show="selectedDesign === 'midnight_rose'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-peony" transform="translate(114, 148) scale(1.25)" />
+            <use href="#{{ $defsId }}-peony" transform="translate(936, 1332) scale(1.25)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(525, 128) scale(1.8)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(932, 154) scale(1.45)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(118, 1326) scale(1.45)" />
+            <use href="#{{ $defsId }}-heart" transform="translate(525, 1352) scale(1.65)" />
+        @else
+            <use href="#{{ $defsId }}-sparkle" transform="translate(450, 44) scale(1.1)" />
+            <use href="#{{ $defsId }}-heart" transform="translate(450, 506) scale(1.1)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(76, 484) scale(0.95)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(824, 66) scale(0.95)" />
+        @endif
+    </g>
+
+    <!-- FOREGROUND ACCENTS: ROYAL EMERALD & GOLD -->
+    <g x-show="selectedDesign === 'royal_emerald'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-crest" transform="translate(525, 128) scale(1.65)" />
+            <use href="#{{ $defsId }}-crest" transform="translate(525, 1352) scale(1.65)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(106, 138) scale(1.5)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(944, 138) scale(1.5)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(106, 1342) scale(1.5)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(944, 1342) scale(1.5)" />
+        @else
+            <use href="#{{ $defsId }}-crest" transform="translate(450, 44) scale(1.0)" />
+            <use href="#{{ $defsId }}-crest" transform="translate(450, 506) scale(1.0)" />
+        @endif
+    </g>
+
+    <!-- FOREGROUND ACCENTS: VINTAGE ENVELOPE & WAX SEAL -->
+    <g x-show="selectedDesign === 'vintage_wax'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-wax" transform="translate(525, 128) scale(1.45)" />
+            <use href="#{{ $defsId }}-wax" transform="translate(525, 1352) scale(1.15)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(116, 148) scale(1.2)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(934, 148) scale(1.2)" />
+        @else
+            <use href="#{{ $defsId }}-wax" transform="translate(450, 44) scale(0.95)" />
+            <use href="#{{ $defsId }}-wax" transform="translate(450, 506) scale(0.85)" />
+        @endif
+    </g>
+
+    <!-- FOREGROUND ACCENTS: RETRO POLAROID WASHI TAPE -->
+    <g x-show="selectedDesign === 'retro_polaroid'">
+        @if($isA6)
+            <use href="#{{ $defsId }}-washi" transform="translate(132, 138) rotate(-36) scale(1.25)" />
+            <use href="#{{ $defsId }}-washi" transform="translate(918, 138) rotate(36) scale(1.25)" />
+            <use href="#{{ $defsId }}-washi" transform="translate(132, 1342) rotate(36) scale(1.25)" />
+            <use href="#{{ $defsId }}-washi" transform="translate(918, 1342) rotate(-36) scale(1.25)" />
+            <use href="#{{ $defsId }}-sparkle" transform="translate(525, 126) scale(1.45)" />
+        @else
+            <use href="#{{ $defsId }}-washi" transform="translate(88, 56) rotate(-32) scale(0.75)" />
+            <use href="#{{ $defsId }}-washi" transform="translate(812, 494) rotate(-32) scale(0.75)" />
         @endif
     </g>
 </svg>

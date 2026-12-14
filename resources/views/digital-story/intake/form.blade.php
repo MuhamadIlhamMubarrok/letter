@@ -261,6 +261,18 @@
                         </label>
                     @endforeach
                 </div>
+
+                @if(! $isWedding)
+                    @php
+                        $resolvedCard = \App\Domains\DigitalStory\Support\LetterCardConfig::resolveForStory($story);
+                    @endphp
+                    <x-story.letter-card-customizer
+                        :initialFrame="old('card_frame', $resolvedCard['frame'])"
+                        :initialOrnament="old('card_ornament', $resolvedCard['ornament'])"
+                        :initialStyle="old('card_style', $resolvedCard['style'])"
+                        templateModel="selectedTemplate"
+                    />
+                @endif
             </section>
 
             <!-- LANGKAH 2: TEKS, KATEGORI MOMEN & TANGGAL -->

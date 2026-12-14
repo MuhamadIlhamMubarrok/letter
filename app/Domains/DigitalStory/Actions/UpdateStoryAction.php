@@ -14,6 +14,7 @@ use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
 use App\Domains\DigitalStory\Models\StoryOccasion;
+use App\Domains\DigitalStory\Support\LetterCardConfig;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\UploadedFile;
@@ -185,6 +186,28 @@ class UpdateStoryAction
                     }
                 } else {
                     $story->occasion_id = null;
+                }
+            }
+
+            if ($story->story_type === StoryType::LOVE_LETTER) {
+                $existingCard = is_array($metadata['letter_card'] ?? null) ? $metadata['letter_card'] : [];
+                $defaults = LetterCardConfig::defaultForTemplate($story->template_key);
+                $hasCardInput = array_key_exists('card_frame', $payload)
+                    || array_key_exists('card_ornament', $payload)
+                    || array_key_exists('card_style', $payload);
+
+                if ($hasCardInput) {
+                    $metadata['letter_card'] = [
+                        'frame' => ! empty($payload['card_frame']) && in_array($payload['card_frame'], LetterCardConfig::frameKeys(), true)
+                            ? (string) $payload['card_frame']
+                            : ($existingCard['frame'] ?? $defaults['frame']),
+                        'ornament' => ! empty($payload['card_ornament']) && in_array($payload['card_ornament'], LetterCardConfig::ornamentKeys(), true)
+                            ? (string) $payload['card_ornament']
+                            : ($existingCard['ornament'] ?? $defaults['ornament']),
+                        'style' => ! empty($payload['card_style']) && in_array($payload['card_style'], LetterCardConfig::styleKeys(), true)
+                            ? (string) $payload['card_style']
+                            : ($existingCard['style'] ?? $defaults['style']),
+                    ];
                 }
             }
 

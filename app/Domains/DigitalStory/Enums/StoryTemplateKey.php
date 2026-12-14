@@ -9,11 +9,13 @@ enum StoryTemplateKey: string
     // ==========================================
     // SURAT CINTA & PESAN (LOVE LETTER) TEMPLATES
     // ==========================================
-    case ONLINE_LOVE_LETTER = 'online_love_letter';     // Tema Lucu (Gemas 💌)
-    case VINTAGE_ENVELOPE = 'vintage_envelope';         // Tema Klasik (Vintage Botanical 📜)
-    case MIDNIGHT_ROSE = 'midnight_rose';               // Tema Elegan (Midnight Rose Luxury 🌹)
-    case RETRO_POLAROID = 'retro_polaroid';             // Alternatif: Retro Scrapbook 🎞️
-    case MINIMALIST_AESTHETIC = 'minimalist_aesthetic'; // Alternatif: Modern Pastel 🕊️
+    case ONLINE_LOVE_LETTER = 'online_love_letter';       // Tema Lucu (Gemas 💌)
+    case MAJA_BOTANICAL = 'maja_botanical';               // Tema Signature Website Maja Flower (Dark Botanical 🌿)
+    case ROYAL_EMERALD_LETTER = 'royal_emerald_letter';   // Tema Luxury Website (Royal Emerald & Gold ✨)
+    case VINTAGE_ENVELOPE = 'vintage_envelope';           // Tema Klasik (Vintage Botanical 📜)
+    case MIDNIGHT_ROSE = 'midnight_rose';                 // Tema Elegan (Midnight Rose Luxury 🌹)
+    case RETRO_POLAROID = 'retro_polaroid';               // Alternatif: Retro Scrapbook 🎞️
+    case MINIMALIST_AESTHETIC = 'minimalist_aesthetic';   // Alternatif: Modern Pastel 🕊️
 
     // ==========================================
     // UNDANGAN PERNIKAHAN (WEDDING INVITATION) TEMPLATES
@@ -58,8 +60,10 @@ enum StoryTemplateKey: string
             self::ONLINE_LOVE_LETTER,
             self::WEDDING_CUTE_PASTEL => 'lucu',
             self::VINTAGE_ENVELOPE,
+            self::MAJA_BOTANICAL,
             self::WEDDING_CLASSIC_HERITAGE => 'klasik',
             self::MIDNIGHT_ROSE,
+            self::ROYAL_EMERALD_LETTER,
             self::WEDDING_ELEGANT_LUXURY => 'elegan',
             self::RETRO_POLAROID => 'retro',
             self::MINIMALIST_AESTHETIC,
@@ -86,6 +90,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER => 'Surat Cinta Lucu & Gemas (Playful Romance)',
+            self::MAJA_BOTANICAL => 'Maja Atelier Dark Botanical (Tema Signature Website)',
+            self::ROYAL_EMERALD_LETTER => 'Royal Emerald & Champagne Gold (Tema Luxury)',
             self::VINTAGE_ENVELOPE => 'Surat Klasik Vintage Botanical Envelope',
             self::MIDNIGHT_ROSE => 'Surat Elegan Midnight Rose Luxury',
             self::RETRO_POLAROID => 'Retro Polaroid Scrapbook',
@@ -101,6 +107,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER => 'Surat cinta online interaktif & menggemaskan (Mobile-First 480px) dengan amplop segel hati berdetak, foto polaroid 3D flip rahasia, mini-game tombol kabur, 3 kupon cinta siap klaim, dan tombol peluk virtual.',
+            self::MAJA_BOTANICAL => 'Tema eksklusif khas website Maja Flower Atelier berpalet hijau botani malam (#111711 & #346739), aksen sage mint (#9FCB98), teks krem hangat (#F2EDC2), bingkai sulur botani, dan kartu kaca elegan.',
+            self::ROYAL_EMERALD_LETTER => 'Tema surat mewah senada dengan Royal Emerald & Gold Website (#091510 & #D4AF37), bingkai ganda beraksen emas champagne, kilau bintang halus, dan nuansa butik premium.',
             self::VINTAGE_ENVELOPE => 'Amplop kertas kraft bertekstur klasik dengan stempel wax seal merah tua, ornamen botani dedaunan antik, tipografi serif tulisan tangan, love days counter romantis, dan pemutar musik vinyl klasik.',
             self::MIDNIGHT_ROSE => 'Nuansa botani malam mewah obsidian (#111711), tipografi serif emas mewah, kelopak bunga berjatuhan bercahaya lembut, glassmorphism frosted glass, dan alunan melodi romantis.',
             self::RETRO_POLAROID => 'Buku kenangan scrapbook penuh estetika retro, selotip washi tape, tumpukan foto polaroid miring, dan catatan tangan tulus.',
@@ -116,6 +124,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER => 'Tema Lucu 💌',
+            self::MAJA_BOTANICAL => 'Signature Maja 🌿',
+            self::ROYAL_EMERALD_LETTER => 'Royal Gold ✨',
             self::VINTAGE_ENVELOPE => 'Tema Klasik 📜',
             self::MIDNIGHT_ROSE => 'Tema Elegan 🌹',
             self::RETRO_POLAROID => 'Retro Scrapbook 🎞️',
@@ -131,6 +141,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER,
+            self::MAJA_BOTANICAL,
+            self::ROYAL_EMERALD_LETTER,
             self::VINTAGE_ENVELOPE,
             self::MIDNIGHT_ROSE,
             self::RETRO_POLAROID,
@@ -146,6 +158,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER => 'from-[#FFF5F7] via-[#FFE3E8] to-[#FFF5F7]',
+            self::MAJA_BOTANICAL => 'from-[#111711] via-[#182218] to-[#264e2a]',
+            self::ROYAL_EMERALD_LETTER => 'from-[#091510] via-[#13221B] to-[#091510]',
             self::VINTAGE_ENVELOPE => 'from-[#FAF8E8] to-[#E3DC9E]',
             self::MIDNIGHT_ROSE => 'from-[#111711] via-[#1f1217] to-[#111711]',
             self::RETRO_POLAROID => 'from-[#F5EBE1] to-[#E5D2BF]',
@@ -161,6 +175,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER => ['Amplop Segel Hati Berdetak', 'Polaroid 3D Flip Rahasia', 'Mini-Game Tombol Kabur', '3 Kupon Cinta Siap Klaim', 'Kirim Peluk Virtual & Audio'],
+            self::MAJA_BOTANICAL => ['Palet Signature Maja Flower', 'Bingkai Sudut Floral Botani', 'Glassmorphism Hijau Malam', 'Polaroid 3D Flip Scrollable', 'Kustom Bingkai & Ornamen'],
+            self::ROYAL_EMERALD_LETTER => ['Obsidian Emerald & Gold', 'Bingkai Ganda Emas Mewah', 'Kilau Bintang & Frosted Glass', 'Tipografi Serif Premium', 'Kustom Bingkai & Ornamen'],
             self::VINTAGE_ENVELOPE => ['Amplop Kraft Klasik Interaktif', 'Stempel Wax Seal Merah', 'Love Days Counter', 'Polaroid Washi Tape', 'Vinyl Audio Melodi'],
             self::MIDNIGHT_ROSE => ['Dark Obsidian Luxury', 'Kelopak Mawar Glow', 'Frosted Glass Cards', 'Love Days Counter', 'Floating Music Player'],
             self::RETRO_POLAROID => ['Scrapbook Paper & Washi Tape', 'Polaroid Stack Lightbox', 'Cursive Typography', 'Vinyl Disc'],
@@ -176,6 +192,8 @@ enum StoryTemplateKey: string
     {
         return match ($this) {
             self::ONLINE_LOVE_LETTER => 'digital-story.templates.love-letter.online-love-letter',
+            self::MAJA_BOTANICAL => 'digital-story.templates.love-letter.maja-botanical',
+            self::ROYAL_EMERALD_LETTER => 'digital-story.templates.love-letter.royal-emerald-letter',
             self::VINTAGE_ENVELOPE => 'digital-story.templates.love-letter.vintage-envelope',
             self::MIDNIGHT_ROSE => 'digital-story.templates.love-letter.midnight-rose',
             self::RETRO_POLAROID => 'digital-story.templates.love-letter.retro-polaroid',

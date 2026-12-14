@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\DigitalStory\Support;
 
+use App\Domains\DigitalStory\Enums\StoryTemplateKey;
 use App\Domains\DigitalStory\Models\DigitalStory;
 
 final class PrintCardConfig
@@ -13,22 +14,27 @@ final class PrintCardConfig
     public const DEFAULT_PRESET = 'blush_sakura';
 
     /**
-     * Available floral card artwork designs.
+     * Available floral & website-theme card artwork designs.
      *
-     * @return list<array{key: string, label: string, icon: string}>
+     * @return list<array{key: string, label: string, icon: string, recommendedPreset: ?string}>
      */
     public static function designs(): array
     {
         return [
-            ['key' => 'floral_kawaii', 'label' => 'Taman Bunga Rimbun', 'icon' => '🌼'],
-            ['key' => 'sweet_bouquet', 'label' => 'Buket Pita Manis', 'icon' => '💐'],
-            ['key' => 'tulip_garden', 'label' => 'Tangkai Tulip Besar', 'icon' => '🌷'],
-            ['key' => 'atelier_classic', 'label' => 'Botanical Elegan', 'icon' => '🌿'],
+            ['key' => 'floral_kawaii', 'label' => 'Taman Bunga Rimbun', 'icon' => '🌼', 'recommendedPreset' => null],
+            ['key' => 'sweet_bouquet', 'label' => 'Buket Pita Manis', 'icon' => '💐', 'recommendedPreset' => null],
+            ['key' => 'tulip_garden', 'label' => 'Tangkai Tulip Besar', 'icon' => '🌷', 'recommendedPreset' => null],
+            ['key' => 'atelier_classic', 'label' => 'Botanical Elegan', 'icon' => '🌿', 'recommendedPreset' => null],
+            ['key' => 'maja_signature', 'label' => 'Maja Dark Botanical', 'icon' => '🌲', 'recommendedPreset' => 'maja_night'],
+            ['key' => 'midnight_rose', 'label' => 'Midnight Rose', 'icon' => '🌹', 'recommendedPreset' => 'midnight_rose'],
+            ['key' => 'royal_emerald', 'label' => 'Royal Emerald Gold', 'icon' => '✨', 'recommendedPreset' => 'royal_emerald'],
+            ['key' => 'vintage_wax', 'label' => 'Vintage Envelope', 'icon' => '📜', 'recommendedPreset' => 'vintage_kraft'],
+            ['key' => 'retro_polaroid', 'label' => 'Retro Polaroid', 'icon' => '🎞️', 'recommendedPreset' => 'retro_amber'],
         ];
     }
 
     /**
-     * Built-in color palette presets for bouquet QR cards.
+     * Built-in color palette presets for bouquet QR cards (pastel + website themes).
      *
      * @return array<string, array{key: string, label: string, swatch: string, bg: string, surface: string, accentInk: string, flower1: string, flower2: string, leaf: string}>
      */
@@ -90,6 +96,61 @@ final class PrintCardConfig
                 'flower2' => '#FBBF24',
                 'leaf' => '#639659',
             ],
+            'maja_night' => [
+                'key' => 'maja_night',
+                'label' => 'Maja Dark Botanical',
+                'swatch' => '#346739',
+                'bg' => '#111711',
+                'surface' => '#182218',
+                'accentInk' => '#9FCB98',
+                'flower1' => '#79AE6F',
+                'flower2' => '#F2EDC2',
+                'leaf' => '#346739',
+            ],
+            'midnight_rose' => [
+                'key' => 'midnight_rose',
+                'label' => 'Midnight Rose',
+                'swatch' => '#E11D48',
+                'bg' => '#141114',
+                'surface' => '#1C171A',
+                'accentInk' => '#FB7185',
+                'flower1' => '#E11D48',
+                'flower2' => '#FDA4AF',
+                'leaf' => '#881337',
+            ],
+            'royal_emerald' => [
+                'key' => 'royal_emerald',
+                'label' => 'Royal Emerald Gold',
+                'swatch' => '#D4AF37',
+                'bg' => '#091510',
+                'surface' => '#13221B',
+                'accentInk' => '#D4AF37',
+                'flower1' => '#E5C158',
+                'flower2' => '#F5E6BE',
+                'leaf' => '#1F4E3D',
+            ],
+            'vintage_kraft' => [
+                'key' => 'vintage_kraft',
+                'label' => 'Vintage Kraft',
+                'swatch' => '#8C6D46',
+                'bg' => '#EFE7DA',
+                'surface' => '#FAF6F0',
+                'accentInk' => '#8C6D46',
+                'flower1' => '#A88B64',
+                'flower2' => '#D97706',
+                'leaf' => '#346739',
+            ],
+            'retro_amber' => [
+                'key' => 'retro_amber',
+                'label' => 'Retro Scrapbook',
+                'swatch' => '#D97706',
+                'bg' => '#F5EBE1',
+                'surface' => '#FFFDF9',
+                'accentInk' => '#B45309',
+                'flower1' => '#D97706',
+                'flower2' => '#F59E0B',
+                'leaf' => '#65A30D',
+            ],
         ];
     }
 
@@ -104,30 +165,78 @@ final class PrintCardConfig
     }
 
     /**
-     * Resolve saved print card style for a story with safe defaults.
+     * Resolve default print design & preset matching the story's website template.
+     *
+     * @return array{design: string, preset: string}
+     */
+    public static function defaultForTemplate(?StoryTemplateKey $template): array
+    {
+        return match ($template) {
+            StoryTemplateKey::MAJA_BOTANICAL => [
+                'design' => 'maja_signature',
+                'preset' => 'maja_night',
+            ],
+            StoryTemplateKey::MIDNIGHT_ROSE => [
+                'design' => 'midnight_rose',
+                'preset' => 'midnight_rose',
+            ],
+            StoryTemplateKey::ROYAL_EMERALD_LETTER,
+            StoryTemplateKey::WEDDING_ELEGANT_LUXURY => [
+                'design' => 'royal_emerald',
+                'preset' => 'royal_emerald',
+            ],
+            StoryTemplateKey::VINTAGE_ENVELOPE,
+            StoryTemplateKey::WEDDING_CLASSIC_HERITAGE => [
+                'design' => 'vintage_wax',
+                'preset' => 'vintage_kraft',
+            ],
+            StoryTemplateKey::RETRO_POLAROID => [
+                'design' => 'retro_polaroid',
+                'preset' => 'retro_amber',
+            ],
+            StoryTemplateKey::MINIMALIST_AESTHETIC => [
+                'design' => 'atelier_classic',
+                'preset' => 'sage_botanical',
+            ],
+            StoryTemplateKey::ONLINE_WEDDING => [
+                'design' => 'atelier_classic',
+                'preset' => 'vintage_kraft',
+            ],
+            default => [
+                'design' => self::DEFAULT_DESIGN,
+                'preset' => self::DEFAULT_PRESET,
+            ],
+        };
+    }
+
+    /**
+     * Resolve saved print card style for a story with safe template-aware defaults.
      *
      * @return array{design: string, preset: string, colors: array{bg: string, surface: string, accentInk: string, flower1: string, flower2: string, leaf: string}}
      */
     public static function resolveStyleForStory(DigitalStory $story): array
     {
         $presets = self::presets();
-        $defaultPreset = $presets[self::DEFAULT_PRESET];
+        $templateDefaults = self::defaultForTemplate($story->template_key);
+        $defaultDesign = $templateDefaults['design'];
+        $defaultPresetKey = $templateDefaults['preset'];
+        $defaultPreset = $presets[$defaultPresetKey] ?? $presets[self::DEFAULT_PRESET];
 
         $meta = is_array($story->metadata) ? $story->metadata : [];
         $saved = is_array($meta['print_card'] ?? null) ? $meta['print_card'] : [];
 
         $design = is_string($saved['design'] ?? null) && in_array($saved['design'], self::designKeys(), true)
             ? $saved['design']
-            : self::DEFAULT_DESIGN;
+            : $defaultDesign;
 
-        $presetKey = is_string($saved['preset'] ?? null) ? $saved['preset'] : self::DEFAULT_PRESET;
+        $presetKey = is_string($saved['preset'] ?? null) ? $saved['preset'] : $defaultPresetKey;
         $baseColors = $presets[$presetKey] ?? $defaultPreset;
 
         $savedColors = is_array($saved['colors'] ?? null) ? $saved['colors'] : [];
 
         return [
             'design' => $design,
-            'preset' => array_key_exists($presetKey, $presets) || $presetKey === 'custom' ? $presetKey : self::DEFAULT_PRESET,
+            'preset' => array_key_exists($presetKey, $presets) || $presetKey === 'custom' ? $presetKey : $defaultPresetKey,
             'colors' => [
                 'bg' => self::normalizeHex($savedColors['bg'] ?? null, $baseColors['bg']),
                 'surface' => self::normalizeHex($savedColors['surface'] ?? null, $baseColors['surface']),

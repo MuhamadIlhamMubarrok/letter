@@ -119,6 +119,13 @@
                 leaf: p.leaf,
             };
         },
+        selectDesign(design) {
+            if (!design) return;
+            this.selectedDesign = design.key;
+            if (design.recommendedPreset && this.presets[design.recommendedPreset]) {
+                this.applyPreset(design.recommendedPreset);
+            }
+        },
         updateHexColor(field, value) {
             const norm = window.majaPrintColorHelpers.normalizeHex(value);
             if (norm) {
@@ -591,7 +598,7 @@
                     <template x-for="d in designs" :key="d.key">
                         <button
                             type="button"
-                            @click="selectedDesign = d.key"
+                            @click="selectDesign(d)"
                             class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono transition flex items-center gap-1.5 cursor-pointer border"
                             :class="selectedDesign === d.key
                                 ? 'bg-cream text-dark font-bold border-cream shadow-xs'

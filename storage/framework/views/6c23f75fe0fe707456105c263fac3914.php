@@ -234,6 +234,30 @@
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                 </div>
 
+                <!-- Kustomisasi Bingkai, Ornamen & Gaya Kartu (Khusus Surat Digital) -->
+                <div x-show="storyType === 'love_letter'">
+                    <?php if (isset($component)) { $__componentOriginal8db17aedcec81c49a6eb4b58b206e4b9 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal8db17aedcec81c49a6eb4b58b206e4b9 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.story.letter-card-customizer','data' => ['initialFrame' => old('card_frame'),'initialOrnament' => old('card_ornament'),'initialStyle' => old('card_style'),'templateModel' => 'selectedTemplate']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('story.letter-card-customizer'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['initialFrame' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('card_frame')),'initialOrnament' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('card_ornament')),'initialStyle' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(old('card_style')),'templateModel' => 'selectedTemplate']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal8db17aedcec81c49a6eb4b58b206e4b9)): ?>
+<?php $attributes = $__attributesOriginal8db17aedcec81c49a6eb4b58b206e4b9; ?>
+<?php unset($__attributesOriginal8db17aedcec81c49a6eb4b58b206e4b9); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal8db17aedcec81c49a6eb4b58b206e4b9)): ?>
+<?php $component = $__componentOriginal8db17aedcec81c49a6eb4b58b206e4b9; ?>
+<?php unset($__componentOriginal8db17aedcec81c49a6eb4b58b206e4b9); ?>
+<?php endif; ?>
+                </div>
+
                 <!-- Wedding Invitation Templates Grid -->
                 <div x-show="storyType === 'wedding_invitation'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <?php $__currentLoopData = $weddingTemplates; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $tpl): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>

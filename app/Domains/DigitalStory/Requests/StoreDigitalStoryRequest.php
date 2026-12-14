@@ -9,7 +9,9 @@ use App\Domains\DigitalStory\Enums\StoryFulfillmentStatus;
 use App\Domains\DigitalStory\Enums\StoryTemplateKey;
 use App\Domains\DigitalStory\Enums\StoryTemplateTheme;
 use App\Domains\DigitalStory\Enums\StoryType;
+use App\Domains\DigitalStory\Support\LetterCardConfig;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreDigitalStoryRequest extends FormRequest
@@ -67,6 +69,9 @@ class StoreDigitalStoryRequest extends FormRequest
             'occasion_id' => ['nullable', 'integer', 'exists:story_occasions,id'],
             'duration_plan' => ['required', new Enum(StoryDurationPlan::class)],
             'theme' => ['required', new Enum(StoryTemplateTheme::class)],
+            'card_frame' => ['nullable', 'string', Rule::in(LetterCardConfig::frameKeys())],
+            'card_ornament' => ['nullable', 'string', Rule::in(LetterCardConfig::ornamentKeys())],
+            'card_style' => ['nullable', 'string', Rule::in(LetterCardConfig::styleKeys())],
             'title' => ['required', 'string', 'max:150'],
             'sender_name' => ['required', 'string', 'max:100'],
             'recipient_name' => ['required', 'string', 'max:100'],

@@ -23,6 +23,53 @@
             'washi_bg' => 'rgba(255, 230, 235, 0.85)',
             'washi_border' => 'rgba(255, 77, 109, 0.3)',
             'confetti_colors' => ['#FF4D6D', '#FF758F', '#FF8FA3', '#FFAFCC', '#FFCCD5', '#FFF0F3'],
+            'is_dark' => false,
+        ],
+        'maja_botanical' => [
+            'edition_badge' => '🌿 Maja Atelier Signature',
+            'edition_title' => 'Maja Atelier Dark Botanical',
+            'bg_outer' => '#0B100B',
+            'bg_container' => '#111711',
+            'border_color' => 'rgba(159, 203, 152, 0.28)',
+            'accent_primary' => '#9FCB98',
+            'accent_gradient' => 'from-[#346739] via-[#437d49] to-[#79AE6F]',
+            'accent_soft' => '#202b20',
+            'accent_text' => 'text-[#9FCB98]',
+            'text_main' => 'text-[#F2EDC2]',
+            'text_main_hex' => '#F2EDC2',
+            'text_muted' => 'text-[#9FCB98]',
+            'card_bg' => 'letter-card-maja',
+            'card_glass_bg' => 'rgba(24, 34, 24, 0.78)',
+            'notebook_line_color' => 'rgba(159, 203, 152, 0.16)',
+            'wax_seal' => '🌿',
+            'aura_gradient' => 'from-[#346739]/35 via-[#79AE6F]/25 to-[#346739]/35',
+            'washi_bg' => 'rgba(52, 103, 57, 0.72)',
+            'washi_border' => 'rgba(159, 203, 152, 0.45)',
+            'confetti_colors' => ['#346739', '#79AE6F', '#9FCB98', '#F2EDC2', '#FAF8E8'],
+            'is_dark' => true,
+        ],
+        'royal_emerald_letter' => [
+            'edition_badge' => '✨ Royal Emerald Luxury',
+            'edition_title' => 'Royal Emerald & Champagne Gold',
+            'bg_outer' => '#050C09',
+            'bg_container' => '#091510',
+            'border_color' => 'rgba(212, 175, 55, 0.35)',
+            'accent_primary' => '#D4AF37',
+            'accent_gradient' => 'from-[#B8922A] via-[#D4AF37] to-[#E5C158]',
+            'accent_soft' => '#182C22',
+            'accent_text' => 'text-[#D4AF37]',
+            'text_main' => 'text-[#F5E6BE]',
+            'text_main_hex' => '#F5E6BE',
+            'text_muted' => 'text-[#C8B88A]',
+            'card_bg' => 'letter-card-royal',
+            'card_glass_bg' => 'rgba(19, 34, 27, 0.78)',
+            'notebook_line_color' => 'rgba(212, 175, 55, 0.16)',
+            'wax_seal' => '✨',
+            'aura_gradient' => 'from-[#D4AF37]/25 via-[#1C3B2B]/40 to-[#D4AF37]/25',
+            'washi_bg' => 'rgba(212, 175, 55, 0.28)',
+            'washi_border' => 'rgba(212, 175, 55, 0.55)',
+            'confetti_colors' => ['#D4AF37', '#F5E6BE', '#1F4E3D', '#E5C158', '#FFFFFF'],
+            'is_dark' => true,
         ],
         'vintage_envelope' => [
             'edition_badge' => '💌 Vintage Botanical Edition',
@@ -111,6 +158,56 @@
     ];
 
     $cfg = $themePresets[$activePresetKey] ?? $themePresets['online_love_letter'];
+    $isDarkTheme = (bool) ($cfg['is_dark'] ?? in_array($activePresetKey, ['midnight_rose', 'maja_botanical', 'royal_emerald_letter'], true));
+
+    // 0a. Resolve Card Customization (Bingkai, Ornamen, Gaya) with per-template smart defaults
+    $activeTemplateEnum = $template ?? \App\Domains\DigitalStory\Enums\StoryTemplateKey::tryFromWithLegacy($activePresetKey);
+    $cardCustomization = \App\Domains\DigitalStory\Support\LetterCardConfig::resolveForStory(
+        story: $story,
+        activeTemplate: $activeTemplateEnum,
+        queryOverrides: request()->only(['card_frame', 'card_ornament', 'card_style']),
+    );
+    $cardFrame = $cardCustomization['frame'];
+    $cardOrnament = $cardCustomization['ornament'];
+    $cardStyle = $cardCustomization['style'];
+    $ornamentParticles = $cardCustomization['particles'];
+
+    $frameClass = match ($cardFrame) {
+        'double_frame' => 'letter-frame-double',
+        'floral_corner' => 'letter-frame-floral',
+        'scallop_lace' => 'letter-frame-scallop',
+        'minimal_clean' => 'letter-frame-minimal',
+        default => 'letter-frame-polaroid',
+    };
+    $showWashiTape = $cardFrame === 'polaroid_tape';
+    $showFloralCorners = $cardFrame === 'floral_corner';
+    $showDoubleCorners = $cardFrame === 'double_frame';
+
+    $styleSurfaceClass = match ($cardStyle) {
+        'botanical_glass' => 'letter-style-glass',
+        'parchment_classic' => 'letter-style-parchment',
+        'soft_ribbon' => 'letter-style-ribbon',
+        'editorial_modern' => 'letter-style-editorial',
+        default => 'notebook-lines',
+    };
+    $noteFontClass = match ($cardStyle) {
+        'parchment_classic' => 'font-serif-maja text-base sm:text-lg',
+        'editorial_modern' => 'font-body text-sm sm:text-base font-medium',
+        'botanical_glass' => 'font-serif-maja text-base sm:text-lg',
+        default => 'font-handwriting text-xl sm:text-2xl',
+    };
+    $polaroidNoteFontClass = match ($cardStyle) {
+        'parchment_classic', 'botanical_glass' => 'font-serif-maja text-sm',
+        'editorial_modern' => 'font-body text-xs font-medium',
+        default => 'font-handwriting text-lg',
+    };
+    $ornamentDividerIcon = match ($cardOrnament) {
+        'botanical_leaves' => '🌿',
+        'sparkles_stars' => '✨',
+        'butterflies_bloom' => '🦋',
+        'minimal_none' => null,
+        default => '🌸',
+    };
 
     // 0b. Resolve Occasion Configuration (Anniversary, Wisuda, Kelahiran, Ulang Tahun, Umum, etc.)
     $occasionCfg = $story->resolvedOccasion();
@@ -194,7 +291,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Dancing+Script:wght@600;700&family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Dancing+Script:wght@600;700&family=Hedvig+Letters+Serif:opsz@12..24&family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <!-- FontAwesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -208,6 +305,7 @@
         [x-cloak] { display: none !important; }
         .font-handwriting { font-family: 'Caveat', 'Dancing Script', cursive; }
         .font-script { font-family: 'Dancing Script', cursive; }
+        .font-serif-maja { font-family: 'Hedvig Letters Serif', Georgia, serif; }
         .font-body { font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif; }
 
         /* Strict Pre-Open Scroll Lock */
@@ -331,6 +429,51 @@
         .notebook-lines {
             background-image: repeating-linear-gradient(transparent, transparent 27px, <?php echo e($cfg['notebook_line_color']); ?> 28px);
             line-height: 28px;
+        }
+
+        /* Card Frame Variants (Bingkai) */
+        .letter-frame-polaroid {
+            border-width: 2px;
+            border-style: dashed;
+            border-color: <?php echo e($cfg['border_color']); ?>;
+        }
+        .letter-frame-double {
+            border: 4px double <?php echo e($cfg['accent_primary']); ?> !important;
+            box-shadow: inset 0 0 0 4px transparent, inset 0 0 0 5px <?php echo e($cfg['border_color']); ?>;
+        }
+        .letter-frame-floral {
+            border: 1.5px solid <?php echo e($cfg['accent_primary']); ?> !important;
+            box-shadow: 0 10px 28px -12px <?php echo e($cfg['border_color']); ?>;
+        }
+        .letter-frame-scallop {
+            border: 3px dotted <?php echo e($cfg['accent_primary']); ?> !important;
+            outline: 2px solid <?php echo e($cfg['border_color']); ?>;
+            outline-offset: 3px;
+        }
+        .letter-frame-minimal {
+            border: 1px solid <?php echo e($cfg['border_color']); ?> !important;
+        }
+
+        /* Website Signature Card Surfaces */
+        .letter-card-maja { background-color: #182218; }
+        .letter-card-royal { background-color: #13221B; }
+
+        /* Card Style Variants (Gaya) */
+        .letter-style-glass {
+            background: <?php echo e($cfg['card_glass_bg'] ?? ($isDarkTheme ? 'rgba(28, 23, 26, 0.78)' : 'rgba(255, 255, 255, 0.80)')); ?> !important;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 14px 36px -14px <?php echo e($cfg['border_color']); ?>, inset 0 1px 0 rgba(255, 255, 255, <?php echo e($isDarkTheme ? '0.12' : '0.65'); ?>);
+        }
+        .letter-style-parchment {
+            background-image: radial-gradient(circle at top left, <?php echo e($cfg['accent_soft']); ?> 0%, transparent 65%);
+        }
+        .letter-style-ribbon {
+            box-shadow: 0 12px 30px -10px <?php echo e($cfg['border_color']); ?>;
+            border-top: 4px solid <?php echo e($cfg['accent_primary']); ?> !important;
+        }
+        .letter-style-editorial {
+            border-left: 4px solid <?php echo e($cfg['accent_primary']); ?> !important;
         }
 
         /* Washi Tape Styles */
@@ -655,13 +798,15 @@
         :class="{ 'h-screen max-h-screen overflow-hidden': !envelopeOpened }"
     >
 
-        <!-- Ambient Floating Hearts In Background -->
+        <!-- Ambient Floating Ornaments In Background -->
+        <?php if(! empty($ornamentParticles)): ?>
         <div class="absolute inset-0 pointer-events-none overflow-hidden select-none">
-            <span class="absolute top-16 left-6 text-2xl animate-bg-heart-1" style="color: <?php echo e($cfg['border_color']); ?>;">💕</span>
-            <span class="absolute top-64 right-6 text-3xl animate-bg-heart-2" style="color: <?php echo e($cfg['border_color']); ?>;">✨</span>
-            <span class="absolute top-[480px] left-10 text-2xl animate-bg-heart-3" style="color: <?php echo e($cfg['border_color']); ?>;">🌸</span>
-            <span class="absolute top-[820px] right-8 text-2xl animate-bg-heart-1" style="color: <?php echo e($cfg['border_color']); ?>;">💖</span>
+            <span class="absolute top-16 left-6 text-2xl animate-bg-heart-1" style="color: <?php echo e($cfg['border_color']); ?>;"><?php echo e($ornamentParticles[0] ?? '✨'); ?></span>
+            <span class="absolute top-64 right-6 text-3xl animate-bg-heart-2" style="color: <?php echo e($cfg['border_color']); ?>;"><?php echo e($ornamentParticles[1] ?? $ornamentParticles[0] ?? '✨'); ?></span>
+            <span class="absolute top-[480px] left-10 text-2xl animate-bg-heart-3" style="color: <?php echo e($cfg['border_color']); ?>;"><?php echo e($ornamentParticles[2] ?? $ornamentParticles[0] ?? '✨'); ?></span>
+            <span class="absolute top-[820px] right-8 text-2xl animate-bg-heart-1" style="color: <?php echo e($cfg['border_color']); ?>;"><?php echo e($ornamentParticles[3] ?? $ornamentParticles[1] ?? $ornamentParticles[0] ?? '✨'); ?></span>
         </div>
+        <?php endif; ?>
 
         <!-- ======================================================== -->
         <!-- 1. FLOATING MUSIC TOGGLE BUTTON                          -->
@@ -866,9 +1011,11 @@
                             <div class="flip-card-inner" :class="{ 'is-flipped': !!flippedCards[<?php echo e($idx); ?>] }">
                                 
                                 <!-- FRONT SIDE (POLAROID PHOTO) -->
-                                <div class="flip-card-front <?php echo e($cfg['card_bg']); ?> p-3.5 pb-5 shadow-md border flex flex-col justify-between relative <?php echo e($rotClass); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
-                                    <!-- Washi Tape Effect at Top -->
-                                    <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
+                                <div class="flip-card-front <?php echo e($cfg['card_bg']); ?> <?php echo e($frameClass); ?> <?php echo e($styleSurfaceClass === 'letter-style-glass' ? 'letter-style-glass' : ''); ?> p-3.5 pb-5 shadow-md flex flex-col justify-between relative <?php echo e($rotClass); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
+                                    <?php if($showWashiTape): ?>
+                                        <!-- Washi Tape Effect at Top -->
+                                        <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
+                                    <?php endif; ?>
 
                                     <!-- Photo Image -->
                                     <div class="w-full h-52 sm:h-60 rounded-lg overflow-hidden bg-black/5 relative">
@@ -892,9 +1039,11 @@
                                 </div>
 
                                 <!-- BACK SIDE (NOTEBOOK NOTE WITH THEMED SCROLLBAR) -->
-                                <div class="flip-card-back <?php echo e($cfg['card_bg']); ?> p-4 shadow-md border-2 border-dashed text-left relative notebook-lines <?php echo e($rotClass); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
-                                    <!-- Washi Tape -->
-                                    <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
+                                <div class="flip-card-back <?php echo e($cfg['card_bg']); ?> <?php echo e($frameClass); ?> <?php echo e($styleSurfaceClass); ?> p-4 shadow-md text-left relative <?php echo e($rotClass); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
+                                    <?php if($showWashiTape): ?>
+                                        <!-- Washi Tape -->
+                                        <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
+                                    <?php endif; ?>
 
                                     <!-- Fixed Header -->
                                     <div class="flex items-center justify-between border-b pb-1 pt-2 shrink-0" style="border-color: <?php echo e($cfg['border_color']); ?>;">
@@ -902,7 +1051,7 @@
                                             📝 Catatan Rahasia #<?php echo e($idx + 1); ?>
 
                                         </span>
-                                        <span class="text-xs">🔒❤️</span>
+                                        <span class="text-xs"><?php echo e($ornamentDividerIcon ?? '🔒'); ?></span>
                                     </div>
 
                                     <!-- Scrollable Note Area -->
@@ -911,7 +1060,7 @@
                                         @click.stop
                                         @touchstart.stop
                                     >
-                                        <p class="font-handwriting text-lg whitespace-pre-line" style="color: <?php echo e($cfg['text_main_hex']); ?>; line-height: 28px; overflow-wrap: anywhere;">
+                                        <p class="<?php echo e($polaroidNoteFontClass); ?> whitespace-pre-line" style="color: <?php echo e($cfg['text_main_hex']); ?>; line-height: 26px; overflow-wrap: anywhere;">
                                             "<?php echo e($backStory); ?>"
                                         </p>
                                     </div>
@@ -942,15 +1091,57 @@
                     </h4>
                 </div>
 
-                <!-- Lined Paper Love Note -->
-                <article class="rounded-3xl p-6 sm:p-8 shadow-sm border relative space-y-4 overflow-hidden <?php echo e($cfg['card_bg']); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
-                    <!-- Corner Sticker -->
+                <!-- Main Digital Letter Card (Frame + Ornament + Style) -->
+                <article
+                    data-card-frame="<?php echo e($cardFrame); ?>"
+                    data-card-ornament="<?php echo e($cardOrnament); ?>"
+                    data-card-style="<?php echo e($cardStyle); ?>"
+                    class="rounded-3xl p-6 sm:p-8 shadow-sm relative space-y-4 overflow-hidden <?php echo e($cfg['card_bg']); ?> <?php echo e($frameClass); ?> <?php echo e($styleSurfaceClass); ?>"
+                    style="border-color: <?php echo e($cfg['border_color']); ?>;"
+                >
+                    <?php if($showWashiTape): ?>
+                        <div class="absolute -top-2 left-1/2 -translate-x-1/2 w-24 h-5 washi-tape rounded-xs z-10"></div>
+                    <?php endif; ?>
+
+                    <?php if($showFloralCorners): ?>
+                        <!-- Floral Botanical Corner Flourishes (Top-Left & Bottom-Right) -->
+                        <svg class="absolute top-2.5 left-2.5 w-9 h-9 opacity-60 pointer-events-none" viewBox="0 0 48 48" fill="none" style="color: <?php echo e($cfg['accent_primary']); ?>;" aria-hidden="true">
+                            <path d="M4 40 C4 20, 20 4, 40 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12 24 C6 18, 12 10, 20 12 C18 20, 14 22, 12 24 Z" fill="currentColor" opacity="0.35"/>
+                            <path d="M24 12 C26 6, 34 6, 36 12 C30 14, 26 14, 24 12 Z" fill="currentColor" opacity="0.5"/>
+                            <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+                        </svg>
+                        <svg class="absolute bottom-2.5 right-2.5 w-9 h-9 opacity-60 pointer-events-none rotate-180" viewBox="0 0 48 48" fill="none" style="color: <?php echo e($cfg['accent_primary']); ?>;" aria-hidden="true">
+                            <path d="M4 40 C4 20, 20 4, 40 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M12 24 C6 18, 12 10, 20 12 C18 20, 14 22, 12 24 Z" fill="currentColor" opacity="0.35"/>
+                            <path d="M24 12 C26 6, 34 6, 36 12 C30 14, 26 14, 24 12 Z" fill="currentColor" opacity="0.5"/>
+                            <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+                        </svg>
+                    <?php endif; ?>
+
+                    <?php if($showDoubleCorners): ?>
+                        <!-- Classic Corner Brackets -->
+                        <span class="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 pointer-events-none opacity-70" style="border-color: <?php echo e($cfg['accent_primary']); ?>;"></span>
+                        <span class="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 pointer-events-none opacity-70" style="border-color: <?php echo e($cfg['accent_primary']); ?>;"></span>
+                        <span class="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 pointer-events-none opacity-70" style="border-color: <?php echo e($cfg['accent_primary']); ?>;"></span>
+                        <span class="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 pointer-events-none opacity-70" style="border-color: <?php echo e($cfg['accent_primary']); ?>;"></span>
+                    <?php endif; ?>
+
+                    <!-- Corner Wax Seal Sticker -->
                     <div class="absolute -top-3 -right-3 w-12 h-12 rounded-full border flex items-center justify-center text-lg rotate-12" style="background-color: <?php echo e($cfg['accent_soft']); ?>; border-color: <?php echo e($cfg['border_color']); ?>;">
                         <?php echo e($cfg['wax_seal']); ?>
 
                     </div>
 
-                    <div class="space-y-3 font-handwriting text-xl sm:text-2xl leading-relaxed whitespace-pre-line" style="color: <?php echo e($cfg['text_main_hex']); ?>;">
+                    <?php if($ornamentDividerIcon): ?>
+                        <div class="flex items-center justify-center gap-2 text-xs opacity-80" style="color: <?php echo e($cfg['accent_primary']); ?>;">
+                            <span class="h-px w-8 opacity-40" style="background-color: <?php echo e($cfg['accent_primary']); ?>;"></span>
+                            <span><?php echo e($ornamentDividerIcon); ?></span>
+                            <span class="h-px w-8 opacity-40" style="background-color: <?php echo e($cfg['accent_primary']); ?>;"></span>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="space-y-3 <?php echo e($noteFontClass); ?> leading-relaxed whitespace-pre-line" style="color: <?php echo e($cfg['text_main_hex']); ?>;">
                         <?php echo e($loveMessage); ?>
 
                     </div>

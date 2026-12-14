@@ -7,7 +7,9 @@ namespace App\Domains\DigitalStory\Requests;
 use App\Domains\DigitalStory\Enums\StoryTemplateKey;
 use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
+use App\Domains\DigitalStory\Support\LetterCardConfig;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class SubmitCustomerIntakeRequest extends FormRequest
@@ -55,6 +57,9 @@ class SubmitCustomerIntakeRequest extends FormRequest
         return [
             'template_key' => ['required', new Enum(StoryTemplateKey::class)],
             'occasion_id' => ['nullable', 'integer', 'exists:story_occasions,id'],
+            'card_frame' => ['nullable', 'string', Rule::in(LetterCardConfig::frameKeys())],
+            'card_ornament' => ['nullable', 'string', Rule::in(LetterCardConfig::ornamentKeys())],
+            'card_style' => ['nullable', 'string', Rule::in(LetterCardConfig::styleKeys())],
             'title' => ['required', 'string', 'max:150'],
             'sender_name' => ['required', 'string', 'max:100'],
             'recipient_name' => ['required', 'string', 'max:100'],

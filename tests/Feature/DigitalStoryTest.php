@@ -1670,4 +1670,130 @@ class DigitalStoryTest extends TestCase
             substr_count($response->getContent(), 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️')
         );
     }
+
+    /**
+     * Ensure new website-aligned letter themes (Maja Botanical & Royal Emerald) and card frame/ornament/style
+     * customization persist through create/update and render cleanly in the public letter view.
+     */
+    public function test_website_letter_themes_and_card_frame_ornament_style_customization(): void
+    {
+        $admin = User::factory()->create();
+
+        // 1. Both new website themes render live previews cleanly with their official palette & defaults
+        $majaPreview = $this->get(route('story.public.preview', ['templateKey' => StoryTemplateKey::MAJA_BOTANICAL->value]));
+        $majaPreview->assertStatus(200);
+        $majaPreview->assertSee('Maja Atelier Dark Botanical', false);
+        $majaPreview->assertSee('data-card-frame="floral_corner"', false);
+        $majaPreview->assertSee('data-card-ornament="botanical_leaves"', false);
+        $majaPreview->assertSee('data-card-style="botanical_glass"', false);
+        $majaPreview->assertSee('scrollbar-color: #9FCB98 #202b20;', false);
+
+        $royalPreview = $this->get(route('story.public.preview', ['templateKey' => StoryTemplateKey::ROYAL_EMERALD_LETTER->value]));
+        $royalPreview->assertStatus(200);
+        $royalPreview->assertSee('Royal Emerald', false);
+        $royalPreview->assertSee('data-card-frame="double_frame"', false);
+        $royalPreview->assertSee('data-card-ornament="sparkles_stars"', false);
+        $royalPreview->assertSee('scrollbar-color: #D4AF37 #182C22;', false);
+
+        // 2. Admin can create a love letter with custom theme + frame + ornament + style
+        $createRes = $this->actingAs($admin)->post(route('admin.digital-stories.store'), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'template_key' => StoryTemplateKey::MAJA_BOTANICAL->value,
+            'duration_plan' => StoryDurationPlan::ONE_YEAR->value,
+            'theme' => StoryTemplateTheme::MODERN_EMERALD->value,
+            'title' => 'Surat Khusus Tema Website Maja',
+            'sender_name' => 'Ilham',
+            'recipient_name' => 'Ayu',
+            'message' => 'Semoga hari-harimu selalu seindah taman botani Maja Flower.',
+            'card_frame' => 'scallop_lace',
+            'card_ornament' => 'butterflies_bloom',
+            'card_style' => 'parchment_classic',
+        ]);
+
+        $createRes->assertRedirect();
+        $story = DigitalStory::where('title', 'Surat Khusus Tema Website Maja')->firstOrFail();
+
+        $this->assertEquals('scallop_lace', $story->metadata['letter_card']['frame']);
+        $this->assertEquals('butterflies_bloom', $story->metadata['letter_card']['ornament']);
+        $this->assertEquals('parchment_classic', $story->metadata['letter_card']['style']);
+
+        // 3. Public letter page reflects the saved frame, ornament, and style
+        $publicRes = $this->get(route('story.public.show', ['slug' => $story->slug]));
+        $publicRes->assertStatus(200);
+        $publicRes->assertSee('data-card-frame="scallop_lace"', false);
+        $publicRes->assertSee('data-card-ornament="butterflies_bloom"', false);
+        $publicRes->assertSee('data-card-style="parchment_classic"', false);
+        $publicRes->assertSee('letter-frame-scallop', false);
+        $publicRes->assertSee('letter-style-parchment', false);
+
+        // 4. Admin can update customization cleanly
+        $updateRes = $this->actingAs($admin)->put(route('admin.digital-stories.update', $story), [
+            'story_type' => StoryType::LOVE_LETTER->value,
+            'template_key' => StoryTemplateKey::ROYAL_EMERALD_LETTER->value,
+            'duration_plan' => StoryDurationPlan::ONE_YEAR->value,
+            'theme' => StoryTemplateTheme::CLASSIC_GOLD->value,
+            'title' => 'Surat Khusus Tema Website Maja',
+            'sender_name' => 'Ilham',
+            'recipient_name' => 'Ayu',
+            'message' => 'Semoga hari-harimu selalu seindah taman botani Maja Flower.',
+            'card_frame' => 'double_frame',
+            'card_ornament' => 'minimal_none',
+            'card_style' => 'editorial_modern',
+        ]);
+
+        $updateRes->assertRedirect();
+        $story->refresh();
+        $this->assertEquals('double_frame', $story->metadata['letter_card']['frame']);
+        $this->assertEquals('minimal_none', $story->metadata['letter_card']['ornament']);
+        $this->assertEquals('editorial_modern', $story->metadata['letter_card']['style']);
+
+        // 5. Admin create/edit forms expose the customizer component
+        $this->actingAs($admin)->get(route('admin.digital-stories.create'))
+            ->assertStatus(200)
+            ->assertSee('Pilih Bingkai, Ornamen &amp; Gaya Kartu', false);
+        $this->actingAs($admin)->get(route('admin.digital-stories.edit', $story))
+            ->assertStatus(200)
+            ->assertSee('Pilih Bingkai, Ornamen &amp; Gaya Kartu', false);
+
+        // 6. Print QR Card Studio exposes all website-theme designs & auto-matches story template
+        $storyForPrint = DigitalStory::create([
+            'slug' => 'maja-print-match-' . uniqid(),
+            'story_type' => StoryType::LOVE_LETTER,
+            'template_key' => StoryTemplateKey::MAJA_BOTANICAL,
+            'duration_plan' => StoryDurationPlan::ONE_YEAR,
+            'status' => StoryStatus::ACTIVE,
+            'theme' => StoryTemplateTheme::MODERN_EMERALD,
+            'title' => 'Kartu Cetak Tema Maja',
+            'sender_name' => 'Ilham',
+            'recipient_name' => 'Ayu',
+            'message' => 'Pesan spesial untuk kartu cetak tema Maja Botanical.',
+        ]);
+
+        $resolvedPrint = \App\Domains\DigitalStory\Support\PrintCardConfig::resolveStyleForStory($storyForPrint);
+        $this->assertEquals('maja_signature', $resolvedPrint['design']);
+        $this->assertEquals('maja_night', $resolvedPrint['preset']);
+        $this->assertEquals('#111711', $resolvedPrint['colors']['bg']);
+
+        $printRes = $this->actingAs($admin)->get(route('admin.digital-stories.print', $storyForPrint));
+        $printRes->assertStatus(200);
+        $printRes->assertSee('Maja Dark Botanical', false);
+        $printRes->assertSee('Midnight Rose', false);
+        $printRes->assertSee('Royal Emerald Gold', false);
+        $printRes->assertSee('Vintage Envelope', false);
+        $printRes->assertSee('Retro Polaroid', false);
+
+        // 7. Admin can persist one of the new website-theme print card designs
+        $this->actingAs($admin)->patchJson(route('admin.digital-stories.print-style', $storyForPrint), [
+            'design' => 'royal_emerald',
+            'preset' => 'royal_emerald',
+            'colors' => [
+                'bg' => '#091510',
+                'surface' => '#13221B',
+                'accentInk' => '#D4AF37',
+                'flower1' => '#E5C158',
+                'flower2' => '#F5E6BE',
+                'leaf' => '#1F4E3D',
+            ],
+        ])->assertStatus(200)->assertJsonPath('style.design', 'royal_emerald');
+    }
 }

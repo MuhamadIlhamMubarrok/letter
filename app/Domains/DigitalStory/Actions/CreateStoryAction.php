@@ -14,6 +14,7 @@ use App\Domains\DigitalStory\Enums\StoryType;
 use App\Domains\DigitalStory\Models\DigitalStory;
 use App\Domains\DigitalStory\Models\StoryMedia;
 use App\Domains\DigitalStory\Models\StoryOccasion;
+use App\Domains\DigitalStory\Support\LetterCardConfig;
 use App\Domains\DigitalStory\Templates\StoryTemplateRegistry;
 use Carbon\Carbon;
 use DomainException;
@@ -164,6 +165,21 @@ class CreateStoryAction
                 : null;
             if (! $templateKey) {
                 $templateKey = $templateRegistry->defaultForType($storyType);
+            }
+
+            if ($storyType === StoryType::LOVE_LETTER) {
+                $defaults = LetterCardConfig::defaultForTemplate($templateKey);
+                $metadata['letter_card'] = [
+                    'frame' => ! empty($payload['card_frame']) && in_array($payload['card_frame'], LetterCardConfig::frameKeys(), true)
+                        ? (string) $payload['card_frame']
+                        : $defaults['frame'],
+                    'ornament' => ! empty($payload['card_ornament']) && in_array($payload['card_ornament'], LetterCardConfig::ornamentKeys(), true)
+                        ? (string) $payload['card_ornament']
+                        : $defaults['ornament'],
+                    'style' => ! empty($payload['card_style']) && in_array($payload['card_style'], LetterCardConfig::styleKeys(), true)
+                        ? (string) $payload['card_style']
+                        : $defaults['style'],
+                ];
             }
 
             $fulfillmentStatus = ! empty($payload['fulfillment_status'])
