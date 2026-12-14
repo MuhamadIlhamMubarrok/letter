@@ -1607,4 +1607,64 @@ class DigitalStoryTest extends TestCase
             'file_path' => 'https://assets.mixkit.co/music/preview/mixkit-wedding-acoustic-guitar-384.mp3',
         ]);
     }
+
+    /**
+     * Ensure each Polaroid flip-card back side renders its own photo caption instead of a duplicate static message.
+     */
+    public function test_love_letter_polaroid_back_renders_individual_photo_captions(): void
+    {
+        $story = DigitalStory::create([
+            'slug' => 'polaroid-caption-back-' . uniqid(),
+            'story_type' => StoryType::LOVE_LETTER,
+            'template_key' => StoryTemplateKey::ONLINE_LOVE_LETTER,
+            'duration_plan' => StoryDurationPlan::ONE_YEAR,
+            'status' => StoryStatus::ACTIVE,
+            'theme' => StoryTemplateTheme::ROMANTIC_ROSE,
+            'title' => 'Surat Dengan Caption Berbeda',
+            'sender_name' => 'Raka',
+            'recipient_name' => 'Salsa',
+            'message' => 'Setiap foto punya kenangan dan catatan sendiri.',
+        ]);
+
+        StoryMedia::create([
+            'digital_story_id' => $story->id,
+            'file_path' => 'stories/media/foto-1.webp',
+            'file_name' => 'foto-1.webp',
+            'mime_type' => 'image/webp',
+            'caption' => 'Pertama kali kita nonton hujan bareng di kafe sudut kota',
+            'sort_order' => 0,
+        ]);
+
+        StoryMedia::create([
+            'digital_story_id' => $story->id,
+            'file_path' => 'stories/media/foto-2.webp',
+            'file_name' => 'foto-2.webp',
+            'mime_type' => 'image/webp',
+            'caption' => 'Senyuman paling manis waktu liburan ke Bandung',
+            'sort_order' => 1,
+        ]);
+
+        StoryMedia::create([
+            'digital_story_id' => $story->id,
+            'file_path' => 'stories/media/foto-3.webp',
+            'file_name' => 'foto-3.webp',
+            'mime_type' => 'image/webp',
+            'caption' => null,
+            'sort_order' => 2,
+        ]);
+
+        $response = $this->get(route('story.public.show', ['slug' => $story->slug]));
+        $response->assertStatus(200);
+
+        // Each photo with a caption renders that caption inside the back-side quote block
+        $response->assertSee('"Pertama kali kita nonton hujan bareng di kafe sudut kota"', false);
+        $response->assertSee('"Senyuman paling manis waktu liburan ke Bandung"', false);
+
+        // Only the third photo without a caption uses the default fallback text
+        $response->assertSee('"Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️"', false);
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️')
+        );
+    }
 }

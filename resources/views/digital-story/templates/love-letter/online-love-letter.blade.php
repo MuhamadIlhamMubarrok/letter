@@ -806,8 +806,9 @@
                         @php
                             $rotClass = $item->rotation ?? ($idx % 2 === 0 ? '-rotate-1' : 'rotate-2');
                             $frontImg = $item->file_url ?? Storage::disk('public')->url($item->file_path);
-                            $caption = $item->front_caption ?? ($item->caption ?: 'Momen Berharga Berdua 💕');
-                            $backStory = $item->back_story ?? 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️';
+                            $rawCaption = trim((string) ($item->caption ?? ''));
+                            $caption = $item->front_caption ?? ($rawCaption !== '' ? $rawCaption : 'Momen Berharga Berdua 💕');
+                            $backStory = $item->back_story ?? ($rawCaption !== '' ? $rawCaption : 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️');
                         @endphp
                         <div
                             class="flip-card h-72 sm:h-80 w-full cursor-pointer select-none transition-transform hover:scale-[1.02]"
@@ -845,14 +846,14 @@
                                     <!-- Washi Tape -->
                                     <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
 
-                                    <div class="space-y-2 pt-2">
-                                        <div class="flex items-center justify-between border-b pb-1" style="border-color: {{ $cfg['border_color'] }};">
+                                    <div class="space-y-2 pt-2 min-h-0 flex-1 flex flex-col">
+                                        <div class="flex items-center justify-between border-b pb-1 shrink-0" style="border-color: {{ $cfg['border_color'] }};">
                                             <span class="font-mono text-[9px] font-bold uppercase" style="color: {{ $cfg['accent_primary'] }};">
                                                 📝 Catatan Rahasia #{{ $idx + 1 }}
                                             </span>
                                             <span class="text-xs">🔒❤️</span>
                                         </div>
-                                        <p class="font-handwriting text-lg leading-relaxed" style="color: {{ $cfg['text_main_hex'] }};">
+                                        <p class="font-handwriting text-lg leading-relaxed overflow-y-auto break-words whitespace-pre-line pr-1" style="color: {{ $cfg['text_main_hex'] }};">
                                             "{{ $backStory }}"
                                         </p>
                                     </div>

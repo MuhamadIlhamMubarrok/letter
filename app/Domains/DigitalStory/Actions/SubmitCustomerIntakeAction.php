@@ -81,16 +81,6 @@ class SubmitCustomerIntakeAction
                 audioFile: $audioFile,
             );
 
-            // Apply optional captions to newly added photos if provided
-            if (! empty($payload['photo_captions']) && is_array($payload['photo_captions'])) {
-                $mediaItems = $updated->media()->orderBy('sort_order')->get()->values();
-                foreach ($payload['photo_captions'] as $idx => $caption) {
-                    if (isset($mediaItems[$idx]) && $caption !== null && $caption !== '') {
-                        $mediaItems[$idx]->update(['caption' => Str::limit(trim((string) $caption), 255, '')]);
-                    }
-                }
-            }
-
             // Replace placeholder draft-* slug with readable slug from customer's title
             if (str_starts_with($updated->slug, 'draft-')) {
                 $slugPrefix = Str::limit(Str::slug($updated->title), 35, '') ?: 'story';

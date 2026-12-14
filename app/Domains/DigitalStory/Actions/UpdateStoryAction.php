@@ -212,8 +212,12 @@ class UpdateStoryAction
 
             // Add new photos (Auto converted to WebP & compressed < 100KB)
             $currentMaxOrder = (int) $story->media()->max('sort_order');
+            $photoCaptions = is_array($payload['photo_captions'] ?? null) ? array_values($payload['photo_captions']) : [];
+            $newPhotoIndex = 0;
+
             foreach ($newPhotos as $photo) {
                 if (! $photo instanceof UploadedFile || ! $photo->isValid()) {
+                    $newPhotoIndex++;
                     continue;
                 }
 
@@ -224,13 +228,21 @@ class UpdateStoryAction
                     maxKb: 100,
                 );
 
+                $rawCaption = $photoCaptions[$newPhotoIndex] ?? null;
+                $cleanCaption = $rawCaption !== null && trim((string) $rawCaption) !== ''
+                    ? Str::limit(trim((string) $rawCaption), 255, '')
+                    : null;
+
                 $media = new StoryMedia();
                 $media->digital_story_id = $story->id;
                 $media->file_path = $storedPath;
                 $media->file_name = pathinfo($photo->getClientOriginalName(), PATHINFO_FILENAME) . '.webp';
                 $media->mime_type = 'image/webp';
+                $media->caption = $cleanCaption;
                 $media->sort_order = ++$currentMaxOrder;
                 $media->save();
+
+                $newPhotoIndex++;
             }
 
             // Regenerate QR code if path missing

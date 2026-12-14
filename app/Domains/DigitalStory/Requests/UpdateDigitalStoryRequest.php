@@ -80,6 +80,8 @@ class UpdateDigitalStoryRequest extends FormRequest
             'audio_end_sec' => ['nullable', 'numeric', 'min:0'],
             'new_photos' => ['nullable', 'array', 'max:12'],
             'new_photos.*' => ['file', 'image', 'mimes:jpeg,png,webp,jpg', 'max:5120'],
+            'photo_captions' => ['nullable', 'array'],
+            'photo_captions.*' => ['nullable', 'string', 'max:255'],
             'delete_photos' => ['nullable', 'array'],
             'delete_photos.*' => ['integer'],
 

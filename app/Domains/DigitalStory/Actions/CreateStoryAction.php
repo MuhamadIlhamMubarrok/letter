@@ -200,8 +200,9 @@ class CreateStoryAction
             $story->save();
 
             // Handle multi-photos upload for Polaroid gallery (Auto converted to WebP & compressed < 100KB)
+            $photoCaptions = is_array($payload['photo_captions'] ?? null) ? array_values($payload['photo_captions']) : [];
             $sortOrder = 0;
-            foreach ($photos as $photo) {
+            foreach (array_values($photos) as $photoIndex => $photo) {
                 if (! $photo instanceof UploadedFile || ! $photo->isValid()) {
                     continue;
                 }
@@ -213,12 +214,17 @@ class CreateStoryAction
                     maxKb: 100,
                 );
 
+                $rawCaption = $photoCaptions[$photoIndex] ?? null;
+                $cleanCaption = $rawCaption !== null && trim((string) $rawCaption) !== ''
+                    ? Str::limit(trim((string) $rawCaption), 255, '')
+                    : null;
+
                 $media = new StoryMedia();
                 $media->digital_story_id = $story->id;
                 $media->file_path = $storedPath;
                 $media->file_name = pathinfo($photo->getClientOriginalName(), PATHINFO_FILENAME) . '.webp';
                 $media->mime_type = 'image/webp';
-                $media->caption = $payload['photo_captions'][$sortOrder] ?? null;
+                $media->caption = $cleanCaption;
                 $media->sort_order = $sortOrder++;
                 $media->save();
             }
