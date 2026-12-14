@@ -57,7 +57,7 @@ unset($__defined_vars, $__key, $__value); ?>
     ];
 ?>
 
-<?php if (! $__env->hasRenderedOnce('e80fdd00-5355-46d7-aaa9-2e25e8d6aa90')): $__env->markAsRenderedOnce('e80fdd00-5355-46d7-aaa9-2e25e8d6aa90'); ?>
+<?php if (! $__env->hasRenderedOnce('953f6dfb-d500-41b8-b2ab-47a19cb037ac')): $__env->markAsRenderedOnce('953f6dfb-d500-41b8-b2ab-47a19cb037ac'); ?>
 <script>
     window.majaAudioTrimmer = function (config) {
         return {

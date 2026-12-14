@@ -1656,11 +1656,12 @@ class DigitalStoryTest extends TestCase
         $response = $this->get(route('story.public.show', ['slug' => $story->slug]));
         $response->assertStatus(200);
 
-        // Each photo with a caption renders that caption inside the back-side quote block without double quotes
+        // Each photo with a caption renders that caption inside the scrollable back-side quote block without double quotes
         $response->assertSee('"Pertama kali kita nonton hujan bareng di kafe sudut kota"', false);
         $response->assertDontSee('""Pertama kali', false);
         $response->assertSee('"Senyuman paling manis waktu liburan ke Bandung"', false);
-        $response->assertSee('grid-template-areas: "card";', false);
+        $response->assertSee('polaroid-note-scroll', false);
+        $response->assertSee('scrollbar-color: #FF4D6D #FFF0F3;', false);
 
         // Only the third photo without a caption uses the default fallback text
         $response->assertSee('"Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️"', false);

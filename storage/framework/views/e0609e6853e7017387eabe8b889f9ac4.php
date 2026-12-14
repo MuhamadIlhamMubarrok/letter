@@ -241,16 +241,15 @@
             scrollbar-color: <?php echo e($cfg['border_color']); ?> transparent;
         }
 
-        /* 3D Flip Card Styles (Auto-height CSS Grid stack — never clips long notes) */
+        /* 3D Flip Card Styles */
         .flip-card {
             background-color: transparent;
             perspective: 1000px;
         }
         .flip-card-inner {
-            display: grid;
-            grid-template-areas: "card";
             position: relative;
             width: 100%;
+            height: 100%;
             transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
             transform-style: preserve-3d;
         }
@@ -258,15 +257,56 @@
             transform: rotateY(180deg);
         }
         .flip-card-front, .flip-card-back {
-            grid-area: card;
+            position: absolute;
+            inset: 0;
             width: 100%;
-            min-height: 100%;
+            height: 100%;
             -webkit-backface-visibility: hidden;
             backface-visibility: hidden;
             border-radius: 1.25rem;
+            overflow: hidden;
         }
         .flip-card-back {
             transform: rotateY(180deg);
+            display: flex;
+            flex-direction: column;
+        }
+        .flip-card-inner:not(.is-flipped) .flip-card-back {
+            pointer-events: none;
+        }
+        .flip-card-inner.is-flipped .flip-card-front {
+            pointer-events: none;
+        }
+        .flip-card-inner.is-flipped .flip-card-back {
+            pointer-events: auto;
+        }
+        .polaroid-note-scroll {
+            flex: 1 1 0%;
+            min-height: 0;
+            margin-top: 8px;
+            margin-bottom: 8px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding-right: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: <?php echo e($cfg['accent_primary']); ?> <?php echo e($cfg['accent_soft']); ?>;
+        }
+        .polaroid-note-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .polaroid-note-scroll::-webkit-scrollbar-track {
+            background: <?php echo e($cfg['accent_soft']); ?>;
+            border-radius: 9999px;
+        }
+        .polaroid-note-scroll::-webkit-scrollbar-thumb {
+            background: <?php echo e($cfg['accent_primary']); ?>;
+            border-radius: 9999px;
+        }
+        .polaroid-note-scroll::-webkit-scrollbar-thumb:hover {
+            background: <?php echo e($cfg['accent_primary']); ?>;
         }
 
         /* Floating Hugs & Hearts Animation */
@@ -807,11 +847,11 @@
                     </span>
                 </div>
 
-                <!-- Polaroid Grid with Washi Tape and 3D Flip (1 card per row, auto-height) -->
-                <div class="grid grid-cols-1 max-w-sm mx-auto gap-6 pt-2">
+                <!-- Polaroid Grid with Washi Tape and 3D Flip -->
+                <div class="<?php echo e($mediaItems->count() === 1 ? 'grid grid-cols-1 max-w-[260px] mx-auto' : 'grid grid-cols-1 sm:grid-cols-2'); ?> gap-5 pt-2">
                     <?php $__currentLoopData = $mediaItems; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $idx => $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                         <?php
-                            $rotClass = $item->rotation ?? ($idx % 2 === 0 ? '-rotate-1' : 'rotate-1');
+                            $rotClass = $item->rotation ?? ($idx % 2 === 0 ? '-rotate-1' : 'rotate-2');
                             $frontImg = $item->file_url ?? Storage::disk('public')->url($item->file_path);
                             $rawCaption = trim((string) ($item->caption ?? ''));
                             $cleanCaption = trim($rawCaption, " \t\n\r\0\x0B\"'“”‘’");
@@ -820,7 +860,7 @@
                             $backStory = trim((string) $backStory, " \t\n\r\0\x0B\"'“”‘’");
                         ?>
                         <div
-                            class="flip-card w-full cursor-pointer select-none transition-transform hover:scale-[1.01]"
+                            class="flip-card h-72 sm:h-80 w-full cursor-pointer select-none transition-transform hover:scale-[1.02]"
                             @click="toggleFlip(<?php echo e($idx); ?>)"
                         >
                             <div class="flip-card-inner" :class="{ 'is-flipped': !!flippedCards[<?php echo e($idx); ?>] }">
@@ -831,8 +871,8 @@
                                     <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
 
                                     <!-- Photo Image -->
-                                    <div class="w-full rounded-lg overflow-hidden bg-black/5 relative flex-1" style="min-height: 240px;">
-                                        <img src="<?php echo e($frontImg); ?>" alt="<?php echo e($caption); ?>" class="w-full h-full object-cover" style="min-height: 240px;" />
+                                    <div class="w-full h-52 sm:h-60 rounded-lg overflow-hidden bg-black/5 relative">
+                                        <img src="<?php echo e($frontImg); ?>" alt="<?php echo e($caption); ?>" class="w-full h-full object-cover" />
                                         <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[9px] font-mono backdrop-blur-xs flex items-center gap-1">
                                             <i class="fa-solid fa-rotate text-[8px]"></i>
                                             <span>Flip</span>
@@ -840,7 +880,7 @@
                                     </div>
 
                                     <!-- Caption -->
-                                    <div class="pt-3 text-center shrink-0">
+                                    <div class="pt-2 text-center">
                                         <p class="font-handwriting text-lg font-bold truncate" style="color: <?php echo e($cfg['text_main_hex']); ?>;">
                                             <?php echo e($caption); ?>
 
@@ -851,26 +891,34 @@
                                     </div>
                                 </div>
 
-                                <!-- BACK SIDE (NOTEBOOK NOTE — AUTO HEIGHT) -->
-                                <div class="flip-card-back <?php echo e($cfg['card_bg']); ?> p-5 shadow-md border-2 border-dashed flex flex-col justify-between gap-4 text-left relative notebook-lines <?php echo e($rotClass); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
+                                <!-- BACK SIDE (NOTEBOOK NOTE WITH THEMED SCROLLBAR) -->
+                                <div class="flip-card-back <?php echo e($cfg['card_bg']); ?> p-4 shadow-md border-2 border-dashed text-left relative notebook-lines <?php echo e($rotClass); ?>" style="border-color: <?php echo e($cfg['border_color']); ?>;">
                                     <!-- Washi Tape -->
                                     <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
 
-                                    <div class="space-y-3 pt-2 flex-1">
-                                        <div class="flex items-center justify-between border-b pb-1" style="border-color: <?php echo e($cfg['border_color']); ?>;">
-                                            <span class="font-mono text-[10px] font-bold uppercase" style="color: <?php echo e($cfg['accent_primary']); ?>;">
-                                                📝 Catatan Rahasia #<?php echo e($idx + 1); ?>
+                                    <!-- Fixed Header -->
+                                    <div class="flex items-center justify-between border-b pb-1 pt-2 shrink-0" style="border-color: <?php echo e($cfg['border_color']); ?>;">
+                                        <span class="font-mono text-[9px] font-bold uppercase" style="color: <?php echo e($cfg['accent_primary']); ?>;">
+                                            📝 Catatan Rahasia #<?php echo e($idx + 1); ?>
 
-                                            </span>
-                                            <span class="text-xs">🔒❤️</span>
-                                        </div>
-                                        <p class="font-handwriting text-xl whitespace-pre-line" style="color: <?php echo e($cfg['text_main_hex']); ?>; line-height: 28px; overflow-wrap: anywhere;">
+                                        </span>
+                                        <span class="text-xs">🔒❤️</span>
+                                    </div>
+
+                                    <!-- Scrollable Note Area -->
+                                    <div
+                                        class="polaroid-note-scroll"
+                                        @click.stop
+                                        @touchstart.stop
+                                    >
+                                        <p class="font-handwriting text-lg whitespace-pre-line" style="color: <?php echo e($cfg['text_main_hex']); ?>; line-height: 28px; overflow-wrap: anywhere;">
                                             "<?php echo e($backStory); ?>"
                                         </p>
                                     </div>
 
-                                    <div class="pt-2 border-t flex items-center justify-between text-[10px] font-mono opacity-70 shrink-0" style="border-color: <?php echo e($cfg['border_color']); ?>; color: <?php echo e($cfg['text_main_hex']); ?>;">
-                                        <span>Sentuh lagi buat balik</span>
+                                    <!-- Fixed Footer -->
+                                    <div class="pt-2 border-t flex items-center justify-between text-[9px] font-mono opacity-80 shrink-0" style="border-color: <?php echo e($cfg['border_color']); ?>; color: <?php echo e($cfg['text_main_hex']); ?>;">
+                                        <span>Sentuh sini buat balik ↻</span>
                                         <span class="font-bold" style="color: <?php echo e($cfg['accent_primary']); ?>;">Maja Love Note</span>
                                     </div>
                                 </div>
