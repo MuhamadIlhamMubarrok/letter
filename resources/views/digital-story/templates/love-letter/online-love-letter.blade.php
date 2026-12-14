@@ -241,15 +241,16 @@
             scrollbar-color: {{ $cfg['border_color'] }} transparent;
         }
 
-        /* 3D Flip Card Styles */
+        /* 3D Flip Card Styles (Auto-height CSS Grid stack — never clips long notes) */
         .flip-card {
             background-color: transparent;
             perspective: 1000px;
         }
         .flip-card-inner {
+            display: grid;
+            grid-template-areas: "card";
             position: relative;
             width: 100%;
-            height: 100%;
             transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
             transform-style: preserve-3d;
         }
@@ -257,14 +258,12 @@
             transform: rotateY(180deg);
         }
         .flip-card-front, .flip-card-back {
-            position: absolute;
-            inset: 0;
+            grid-area: card;
             width: 100%;
-            height: 100%;
+            min-height: 100%;
             -webkit-backface-visibility: hidden;
             backface-visibility: hidden;
             border-radius: 1.25rem;
-            overflow: hidden;
         }
         .flip-card-back {
             transform: rotateY(180deg);
@@ -800,18 +799,20 @@
                     </span>
                 </div>
 
-                <!-- Polaroid Grid with Washi Tape and 3D Flip -->
-                <div class="{{ $mediaItems->count() === 1 ? 'grid grid-cols-1 max-w-[260px] mx-auto' : 'grid grid-cols-1 sm:grid-cols-2' }} gap-5 pt-2">
+                <!-- Polaroid Grid with Washi Tape and 3D Flip (1 card per row, auto-height) -->
+                <div class="grid grid-cols-1 max-w-sm mx-auto gap-6 pt-2">
                     @foreach($mediaItems as $idx => $item)
                         @php
-                            $rotClass = $item->rotation ?? ($idx % 2 === 0 ? '-rotate-1' : 'rotate-2');
+                            $rotClass = $item->rotation ?? ($idx % 2 === 0 ? '-rotate-1' : 'rotate-1');
                             $frontImg = $item->file_url ?? Storage::disk('public')->url($item->file_path);
                             $rawCaption = trim((string) ($item->caption ?? ''));
-                            $caption = $item->front_caption ?? ($rawCaption !== '' ? $rawCaption : 'Momen Berharga Berdua 💕');
-                            $backStory = $item->back_story ?? ($rawCaption !== '' ? $rawCaption : 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️');
+                            $cleanCaption = trim($rawCaption, " \t\n\r\0\x0B\"'“”‘’");
+                            $caption = $item->front_caption ?? ($cleanCaption !== '' ? $cleanCaption : 'Momen Berharga Berdua 💕');
+                            $backStory = $item->back_story ?? ($cleanCaption !== '' ? $cleanCaption : 'Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️');
+                            $backStory = trim((string) $backStory, " \t\n\r\0\x0B\"'“”‘’");
                         @endphp
                         <div
-                            class="flip-card h-72 sm:h-80 w-full cursor-pointer select-none transition-transform hover:scale-[1.02]"
+                            class="flip-card w-full cursor-pointer select-none transition-transform hover:scale-[1.01]"
                             @click="toggleFlip({{ $idx }})"
                         >
                             <div class="flip-card-inner" :class="{ 'is-flipped': !!flippedCards[{{ $idx }}] }">
@@ -822,8 +823,8 @@
                                     <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
 
                                     <!-- Photo Image -->
-                                    <div class="w-full h-52 sm:h-60 rounded-lg overflow-hidden bg-black/5 relative">
-                                        <img src="{{ $frontImg }}" alt="{{ $caption }}" class="w-full h-full object-cover" />
+                                    <div class="w-full rounded-lg overflow-hidden bg-black/5 relative flex-1" style="min-height: 240px;">
+                                        <img src="{{ $frontImg }}" alt="{{ $caption }}" class="w-full h-full object-cover" style="min-height: 240px;" />
                                         <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[9px] font-mono backdrop-blur-xs flex items-center gap-1">
                                             <i class="fa-solid fa-rotate text-[8px]"></i>
                                             <span>Flip</span>
@@ -831,7 +832,7 @@
                                     </div>
 
                                     <!-- Caption -->
-                                    <div class="pt-2 text-center">
+                                    <div class="pt-3 text-center shrink-0">
                                         <p class="font-handwriting text-lg font-bold truncate" style="color: {{ $cfg['text_main_hex'] }};">
                                             {{ $caption }}
                                         </p>
@@ -841,24 +842,24 @@
                                     </div>
                                 </div>
 
-                                <!-- BACK SIDE (NOTEBOOK NOTE) -->
-                                <div class="flip-card-back {{ $cfg['card_bg'] }} p-5 shadow-md border-2 border-dashed flex flex-col justify-between text-left relative notebook-lines {{ $rotClass }}" style="border-color: {{ $cfg['border_color'] }};">
+                                <!-- BACK SIDE (NOTEBOOK NOTE — AUTO HEIGHT) -->
+                                <div class="flip-card-back {{ $cfg['card_bg'] }} p-5 shadow-md border-2 border-dashed flex flex-col justify-between gap-4 text-left relative notebook-lines {{ $rotClass }}" style="border-color: {{ $cfg['border_color'] }};">
                                     <!-- Washi Tape -->
                                     <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 washi-tape rounded-xs z-10"></div>
 
-                                    <div class="space-y-2 pt-2 min-h-0 flex-1 flex flex-col">
-                                        <div class="flex items-center justify-between border-b pb-1 shrink-0" style="border-color: {{ $cfg['border_color'] }};">
-                                            <span class="font-mono text-[9px] font-bold uppercase" style="color: {{ $cfg['accent_primary'] }};">
+                                    <div class="space-y-3 pt-2 flex-1">
+                                        <div class="flex items-center justify-between border-b pb-1" style="border-color: {{ $cfg['border_color'] }};">
+                                            <span class="font-mono text-[10px] font-bold uppercase" style="color: {{ $cfg['accent_primary'] }};">
                                                 📝 Catatan Rahasia #{{ $idx + 1 }}
                                             </span>
                                             <span class="text-xs">🔒❤️</span>
                                         </div>
-                                        <p class="font-handwriting text-lg leading-relaxed overflow-y-auto break-words whitespace-pre-line pr-1" style="color: {{ $cfg['text_main_hex'] }};">
+                                        <p class="font-handwriting text-xl whitespace-pre-line" style="color: {{ $cfg['text_main_hex'] }}; line-height: 28px; overflow-wrap: anywhere;">
                                             "{{ $backStory }}"
                                         </p>
                                     </div>
 
-                                    <div class="pt-2 border-t flex items-center justify-between text-[9px] font-mono opacity-70" style="border-color: {{ $cfg['border_color'] }}; color: {{ $cfg['text_main_hex'] }};">
+                                    <div class="pt-2 border-t flex items-center justify-between text-[10px] font-mono opacity-70 shrink-0" style="border-color: {{ $cfg['border_color'] }}; color: {{ $cfg['text_main_hex'] }};">
                                         <span>Sentuh lagi buat balik</span>
                                         <span class="font-bold" style="color: {{ $cfg['accent_primary'] }};">Maja Love Note</span>
                                     </div>

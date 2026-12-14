@@ -1631,7 +1631,7 @@ class DigitalStoryTest extends TestCase
             'file_path' => 'stories/media/foto-1.webp',
             'file_name' => 'foto-1.webp',
             'mime_type' => 'image/webp',
-            'caption' => 'Pertama kali kita nonton hujan bareng di kafe sudut kota',
+            'caption' => '"Pertama kali kita nonton hujan bareng di kafe sudut kota"',
             'sort_order' => 0,
         ]);
 
@@ -1656,9 +1656,11 @@ class DigitalStoryTest extends TestCase
         $response = $this->get(route('story.public.show', ['slug' => $story->slug]));
         $response->assertStatus(200);
 
-        // Each photo with a caption renders that caption inside the back-side quote block
+        // Each photo with a caption renders that caption inside the back-side quote block without double quotes
         $response->assertSee('"Pertama kali kita nonton hujan bareng di kafe sudut kota"', false);
+        $response->assertDontSee('""Pertama kali', false);
         $response->assertSee('"Senyuman paling manis waktu liburan ke Bandung"', false);
+        $response->assertSee('grid-template-areas: "card";', false);
 
         // Only the third photo without a caption uses the default fallback text
         $response->assertSee('"Momen ini gak akan pernah terlupakan. Terima kasih sudah selalu ada di sampingku! ❤️"', false);

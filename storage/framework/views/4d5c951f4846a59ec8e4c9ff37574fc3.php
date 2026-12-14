@@ -67,7 +67,7 @@ unset($__defined_vars, $__key, $__value); ?>
     ];
 ?>
 
-<?php if (! $__env->hasRenderedOnce('8c1d9a53-5851-4669-b712-4b85dab17ef5')): $__env->markAsRenderedOnce('8c1d9a53-5851-4669-b712-4b85dab17ef5'); ?>
+<?php if (! $__env->hasRenderedOnce('1cca977c-ed01-46a6-b3da-839197531aa1')): $__env->markAsRenderedOnce('1cca977c-ed01-46a6-b3da-839197531aa1'); ?>
 <script>
     window.majaOccasionSelector = function (config) {
         return {
