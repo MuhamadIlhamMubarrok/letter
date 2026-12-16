@@ -61,6 +61,7 @@ class StoreDigitalStoryRequest extends FormRequest
     {
         return [
             'order_code' => ['nullable', 'string', 'max:60'],
+            'tracking_code' => ['nullable', 'string', 'max:50', 'unique:digital_stories,tracking_code'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'template_key' => ['nullable', new Enum(StoryTemplateKey::class)],
             'fulfillment_status' => ['nullable', new Enum(StoryFulfillmentStatus::class)],

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domains\ErpIntegration\Actions\GetPendingLetterRequestsAction;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -50,6 +52,16 @@ class AppServiceProvider extends ServiceProvider
                 ->symbols();
 
             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
+        });
+
+        View::composer(['components.layouts.admin', 'digital-story.admin.index'], function ($view): void {
+            $pending = app(GetPendingLetterRequestsAction::class)->execute(limit: 5);
+
+            $view->with([
+                'erpPendingCount' => $pending['count'],
+                'erpPendingOrders' => $pending['orders'],
+                'erpAvailable' => $pending['erp_available'],
+            ]);
         });
     }
 }

@@ -7,6 +7,7 @@ use App\Domains\DigitalStory\Controllers\AdminStoryController;
 use App\Domains\DigitalStory\Controllers\AdminTrackController;
 use App\Domains\DigitalStory\Controllers\CustomerIntakeController;
 use App\Domains\DigitalStory\Controllers\PublicStoryController;
+use App\Domains\ErpIntegration\Controllers\ErpRequestQueueController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/lang/{locale}', function (string $locale) {
@@ -84,6 +85,11 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     // Account Security & Change Password Management
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/password', [PasswordController::class, 'update'])->name('password.update');
+
+    // Antrian Request Surat Online dari BucketFlow ERP (Cross-DB Read-Only)
+    Route::get('/erp-requests', [ErpRequestQueueController::class, 'index'])->name('erp-requests.index');
+    Route::get('/erp-requests/summary', [ErpRequestQueueController::class, 'summary'])->name('erp-requests.summary');
+    Route::post('/erp-requests/{trackingCode}/intake', [ErpRequestQueueController::class, 'createIntake'])->name('erp-requests.intake');
 
     // Digital Message & Wedding Invitation Engine (CMS Utama)
     Route::get('/templates', [AdminStoryController::class, 'templates'])->name('digital-stories.templates');

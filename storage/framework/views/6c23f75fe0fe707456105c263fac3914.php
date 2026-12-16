@@ -12,11 +12,23 @@
         Input & Proses Pesanan Surat / Undangan
      <?php $__env->endSlot(); ?>
 
+    <?php
+        $prefillType = old('story_type', $prefillOrder?->online_letter_type ?? request()->query('story_type', 'love_letter'));
+        $prefillDuration = old('duration_plan', $prefillOrder?->online_letter_duration ?? '1_month');
+        $prefillTrackingCode = old('tracking_code', $prefillOrder?->tracking_code ?? request()->query('tracking_code'));
+        $prefillOrderCode = old('order_code', $prefillOrder?->tracking_code ?? request()->query('tracking_code'));
+        $prefillPhone = old('customer_phone', $prefillOrder?->customer_phone);
+        $prefillNotes = old('notes', trim(collect([
+            $prefillOrder?->online_letter_notes ? 'Brief ERP: ' . $prefillOrder->online_letter_notes : null,
+            $prefillOrder?->greeting_card_message ? 'Ucapan Kasir: ' . $prefillOrder->greeting_card_message : null,
+        ])->filter()->implode(' | ')));
+    ?>
+
     <div
         x-data="{
-            storyType: '<?php echo e(old('story_type', request()->query('story_type', 'love_letter'))); ?>',
-            selectedTemplate: '<?php echo e(old('template_key', request()->query('template_key', 'online_love_letter'))); ?>',
-            durationPlan: '<?php echo e(old('duration_plan', '1_month')); ?>',
+            storyType: '<?php echo e($prefillType); ?>',
+            selectedTemplate: '<?php echo e(old('template_key', request()->query('template_key', $prefillType === 'wedding_invitation' ? 'online_wedding' : 'online_love_letter'))); ?>',
+            durationPlan: '<?php echo e($prefillDuration); ?>',
             theme: '<?php echo e(old('theme', 'romantic_rose')); ?>',
             fulfillmentStatus: '<?php echo e(old('fulfillment_status', 'drafting')); ?>',
             submitting: false,
@@ -72,6 +84,27 @@
         >
             <?php echo csrf_field(); ?>
             <input type="hidden" name="theme" :value="theme">
+            <?php if($prefillTrackingCode): ?>
+                <input type="hidden" name="tracking_code" value="<?php echo e($prefillTrackingCode); ?>">
+            <?php endif; ?>
+
+            <?php if($prefillOrder): ?>
+                <div class="p-4 rounded-2xl bg-primary/15 border border-primary/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5 text-xs">
+                        <p class="font-mono font-bold text-accent flex items-center gap-1.5">
+                            <i class="fa-solid fa-link"></i>
+                            <span>Terhubung ke Pesanan BucketFlow ERP: <?php echo e($prefillOrder->tracking_code); ?></span>
+                        </p>
+                        <p class="text-cream">
+                            Pemesan: <strong><?php echo e($prefillOrder->customer_name); ?></strong> (<?php echo e($prefillOrder->customer_phone); ?>)
+                            • <?php echo e($prefillOrder->online_letter_type_label); ?> (<?php echo e($prefillOrder->online_letter_duration_label); ?>)
+                        </p>
+                    </div>
+                    <a href="<?php echo e(route('admin.erp-requests.index')); ?>" class="text-xs font-mono text-accent hover:text-cream underline shrink-0">
+                        ← Kembali ke Antrian ERP
+                    </a>
+                </div>
+            <?php endif; ?>
 
             <!-- 1. IDENTITAS PESANAN BUKET & WHATSAPP PEMESAN -->
             <div class="bg-night-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
@@ -87,12 +120,12 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Nomor Pesanan Buket (Order Code)</label>
+                        <label class="block font-mono text-xs text-neutral-300 mb-1 font-semibold">Nomor Pesanan Buket / Resi ERP</label>
                         <input
                             type="text"
                             name="order_code"
-                            value="<?php echo e(old('order_code')); ?>"
-                            placeholder="Contoh: MF-202611-0012"
+                            value="<?php echo e($prefillOrderCode); ?>"
+                            placeholder="Contoh: BF-202612-0001"
                             class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary font-mono transition"
                         >
                         <span class="font-mono text-[10px] text-neutral-400 mt-1 block">Tercatat di sistem kasir/order florist</span>
@@ -103,7 +136,7 @@
                         <input
                             type="text"
                             name="customer_phone"
-                            value="<?php echo e(old('customer_phone')); ?>"
+                            value="<?php echo e($prefillPhone); ?>"
                             placeholder="Contoh: 081234567890"
                             class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2.5 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary font-mono transition"
                         >
@@ -130,7 +163,7 @@
                     <input
                         type="text"
                         name="notes"
-                        value="<?php echo e(old('notes')); ?>"
+                        value="<?php echo e($prefillNotes); ?>"
                         placeholder="Contoh: Pemesan request lagu Glenn Fredly, buket dikirim jam 14.00"
                         class="w-full bg-night-bg border border-border-subtle rounded-xl px-4 py-2 text-xs text-cream placeholder-neutral-500 focus:outline-none focus:border-primary transition"
                     >

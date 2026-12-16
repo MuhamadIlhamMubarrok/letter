@@ -190,8 +190,16 @@ class CreateStoryAction
             }
 
             // Create story record
+            $trackingCode = ! empty($payload['tracking_code'])
+                ? strtoupper(trim((string) $payload['tracking_code']))
+                : null;
+            $orderCode = ! empty($payload['order_code'])
+                ? trim((string) $payload['order_code'])
+                : $trackingCode;
+
             $story = new DigitalStory();
-            $story->order_code = ! empty($payload['order_code']) ? (string) $payload['order_code'] : null;
+            $story->order_code = $orderCode;
+            $story->tracking_code = $trackingCode;
             $story->customer_phone = ! empty($payload['customer_phone']) ? (string) $payload['customer_phone'] : null;
             $story->fulfillment_status = $fulfillmentStatus;
             $story->template_key = $templateKey;

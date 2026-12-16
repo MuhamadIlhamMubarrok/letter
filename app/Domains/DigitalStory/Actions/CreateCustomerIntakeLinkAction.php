@@ -47,10 +47,17 @@ class CreateCustomerIntakeLinkAction
                 $token = Str::random(40);
             }
 
-            $orderLabel = ! empty($payload['order_code']) ? ' (' . trim((string) $payload['order_code']) . ')' : '';
+            $trackingCode = ! empty($payload['tracking_code'])
+                ? strtoupper(trim((string) $payload['tracking_code']))
+                : null;
+            $orderCode = ! empty($payload['order_code'])
+                ? trim((string) $payload['order_code'])
+                : $trackingCode;
+            $orderLabel = $orderCode ? ' (' . $orderCode . ')' : '';
 
             return DigitalStory::create([
-                'order_code' => ! empty($payload['order_code']) ? trim((string) $payload['order_code']) : null,
+                'order_code' => $orderCode,
+                'tracking_code' => $trackingCode,
                 'customer_phone' => ! empty($payload['customer_phone']) ? trim((string) $payload['customer_phone']) : null,
                 'notes' => ! empty($payload['notes']) ? trim((string) $payload['notes']) : null,
                 'slug' => $slug,

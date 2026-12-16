@@ -40,4 +40,9 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
     ],
 
+    'buckflow' => [
+        'url' => rtrim((string) env('BUCKFLOW_APP_URL', 'http://127.0.0.1:8001'), '/'),
+        'db_timeout' => (int) env('BUCKFLOW_DB_TIMEOUT', 3),
+    ],
+
 ];

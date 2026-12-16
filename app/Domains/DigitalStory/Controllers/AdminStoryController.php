@@ -33,12 +33,14 @@ use App\Domains\DigitalStory\Requests\StoreDigitalStoryRequest;
 use App\Domains\DigitalStory\Requests\UpdateDigitalStoryRequest;
 use App\Domains\DigitalStory\Requests\UpdateFulfillmentStatusRequest;
 use App\Domains\DigitalStory\Templates\StoryTemplateRegistry;
+use App\Domains\ErpIntegration\Models\BuckflowOrder;
 use App\Http\Controllers\Controller;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Throwable;
 
 class AdminStoryController extends Controller
 {
@@ -69,6 +71,7 @@ class AdminStoryController extends Controller
                     ->orWhere('sender_name', 'like', $search)
                     ->orWhere('recipient_name', 'like', $search)
                     ->orWhere('order_code', 'like', $search)
+                    ->orWhere('tracking_code', 'like', $search)
                     ->orWhere('customer_phone', 'like', $search)
                     ->orWhere('slug', 'like', $search);
             });
@@ -125,8 +128,20 @@ class AdminStoryController extends Controller
     /**
      * Show the form for creating a new digital story.
      */
-    public function create(StoryTemplateRegistry $templateRegistry): View
+    public function create(Request $request, StoryTemplateRegistry $templateRegistry): View
     {
+        $prefillOrder = null;
+        if ($request->filled('tracking_code')) {
+            try {
+                $prefillOrder = BuckflowOrder::query()
+                    ->withOnlineLetter()
+                    ->byTrackingCode((string) $request->query('tracking_code'))
+                    ->first();
+            } catch (Throwable) {
+                $prefillOrder = null;
+            }
+        }
+
         return view('digital-story.admin.create', [
             'storyTypes' => StoryType::cases(),
             'durationPlans' => StoryDurationPlan::cases(),
@@ -137,6 +152,7 @@ class AdminStoryController extends Controller
             'occasions' => StoryOccasion::ordered()->get(),
             'occasionDateModes' => OccasionDateMode::cases(),
             'tracks' => StoryTrack::ordered()->get(),
+            'prefillOrder' => $prefillOrder,
         ]);
     }
 

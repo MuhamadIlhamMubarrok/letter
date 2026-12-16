@@ -256,6 +256,22 @@ unset($__defined_vars, $__key, $__value); ?>
                 </a>
 
                 <a
+                    href="<?php echo e(route('admin.erp-requests.index')); ?>"
+                    class="flex items-center justify-between px-3.5 py-3 rounded-xl <?php echo e(request()->routeIs('admin.erp-requests.*') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5'); ?> transition-all text-sm"
+                >
+                    <span class="flex items-center space-x-3.5">
+                        <i class="fa-solid fa-inbox w-5 <?php echo e(request()->routeIs('admin.erp-requests.*') ? 'text-accent' : 'text-neutral-400'); ?>"></i>
+                        <span>Antrian Request ERP</span>
+                    </span>
+                    <?php if(($erpPendingCount ?? 0) > 0): ?>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-danger text-cream">
+                            <?php echo e($erpPendingCount); ?>
+
+                        </span>
+                    <?php endif; ?>
+                </a>
+
+                <a
                     href="<?php echo e(route('admin.digital-stories.create')); ?>"
                     class="flex items-center space-x-3.5 px-3.5 py-3 rounded-xl <?php echo e(request()->routeIs('admin.digital-stories.create') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5'); ?> transition-all text-sm"
                 >
@@ -432,6 +448,22 @@ unset($__defined_vars, $__key, $__value); ?>
                 >
                     <i class="fa-solid fa-chart-pie w-4 <?php echo e(request()->routeIs('admin.digital-stories.index') && !request('fulfillment_status') && !request('type') && !request('story_type') ? 'text-accent' : 'text-neutral-400'); ?>"></i>
                     <span>Pipeline Pesanan</span>
+                </a>
+
+                <a
+                    href="<?php echo e(route('admin.erp-requests.index')); ?>"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-lg <?php echo e(request()->routeIs('admin.erp-requests.*') ? 'bg-primary/25 text-cream font-semibold border border-primary/40 shadow-xs' : 'text-neutral-300 hover:text-cream hover:bg-white/5'); ?> font-medium text-sm transition-colors"
+                >
+                    <span class="flex items-center space-x-3">
+                        <i class="fa-solid fa-inbox w-4 <?php echo e(request()->routeIs('admin.erp-requests.*') ? 'text-accent' : 'text-neutral-400'); ?>"></i>
+                        <span>Antrian Request ERP</span>
+                    </span>
+                    <?php if(($erpPendingCount ?? 0) > 0): ?>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-danger text-cream">
+                            <?php echo e($erpPendingCount); ?>
+
+                        </span>
+                    <?php endif; ?>
                 </a>
 
                 <a
@@ -626,6 +658,89 @@ unset($__defined_vars, $__key, $__value); ?>
                         <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] font-mono text-accent shrink-0">
                             <span class="w-1.5 h-1.5 rounded-full bg-secondary inline-block animate-pulse"></span>
                             <span>Live Engine 2.0</span>
+                        </div>
+
+                        <!-- ERP Online Letter Request Notification Bell -->
+                        <div
+                            x-data="{
+                                notifOpen: false,
+                                count: <?php echo e((int) ($erpPendingCount ?? 0)); ?>,
+                                items: <?php echo e(\Illuminate\Support\Js::from(($erpPendingOrders ?? collect())->map(fn ($o) => [
+                                    'tracking_code' => $o->tracking_code,
+                                    'customer_name' => $o->customer_name,
+                                    'type_label' => $o->online_letter_type_label,
+                                    'created_at_human' => $o->created_at?->diffForHumans() ?? '-',
+                                    'create_url' => route('admin.digital-stories.create', ['tracking_code' => $o->tracking_code]),
+                                ])->values())); ?>,
+                                async pollRequests() {
+                                    try {
+                                        const res = await fetch('<?php echo e(route('admin.erp-requests.summary')); ?>', { headers: { 'Accept': 'application/json' } });
+                                        if (!res.ok) return;
+                                        const data = await res.json();
+                                        this.count = data.count ?? 0;
+                                        this.items = data.items ?? [];
+                                    } catch (e) {}
+                                },
+                                init() {
+                                    setInterval(() => this.pollRequests(), 30000);
+                                }
+                            }"
+                            class="relative shrink-0"
+                        >
+                            <button
+                                @click="notifOpen = !notifOpen; if (notifOpen) pollRequests()"
+                                type="button"
+                                class="relative flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 text-cream transition cursor-pointer"
+                                aria-label="Notifikasi antrian request surat online"
+                            >
+                                <i class="fa-solid fa-bell text-sm" :class="count > 0 ? 'text-accent' : 'text-neutral-300'"></i>
+                                <span
+                                    x-show="count > 0"
+                                    x-cloak
+                                    x-text="count > 99 ? '99+' : count"
+                                    class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-danger text-cream text-[10px] font-mono font-bold flex items-center justify-center shadow-md"
+                                ></span>
+                            </button>
+
+                            <div
+                                x-show="notifOpen"
+                                @click.away="notifOpen = false"
+                                x-cloak
+                                x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0 scale-95"
+                                x-transition:enter-end="opacity-100 scale-100"
+                                class="absolute right-0 mt-2 w-80 max-w-[90vw] bg-night-surface border border-border-subtle rounded-xl shadow-2xl overflow-hidden z-50"
+                            >
+                                <div class="px-4 py-3 border-b border-border-subtle flex items-center justify-between">
+                                    <span class="text-xs font-bold text-cream font-mono">Request Surat Online (ERP)</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-primary/30 text-accent" x-text="count + ' baru'"></span>
+                                </div>
+
+                                <div class="max-h-72 overflow-y-auto divide-y divide-border-subtle">
+                                    <template x-if="items.length === 0">
+                                        <div class="p-5 text-center text-xs text-neutral-400">
+                                            Tidak ada antrian request baru dari ERP.
+                                        </div>
+                                    </template>
+                                    <template x-for="item in items" :key="item.tracking_code">
+                                        <a :href="item.create_url" class="block px-4 py-3 hover:bg-white/5 transition space-y-1">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-mono font-bold text-xs text-cream" x-text="item.tracking_code"></span>
+                                                <span class="font-mono text-[10px] text-neutral-400" x-text="item.created_at_human"></span>
+                                            </div>
+                                            <p class="text-xs text-neutral-300 truncate" x-text="item.customer_name"></p>
+                                            <span class="inline-block text-[10px] font-mono text-accent" x-text="item.type_label"></span>
+                                        </a>
+                                    </template>
+                                </div>
+
+                                <a
+                                    href="<?php echo e(route('admin.erp-requests.index')); ?>"
+                                    class="block px-4 py-2.5 text-center text-xs font-mono font-semibold text-accent hover:text-cream bg-night-bg border-t border-border-subtle transition"
+                                >
+                                    Lihat Semua Antrian Request →
+                                </a>
+                            </div>
                         </div>
 
                         <!-- User Profile Dropdown Button -->

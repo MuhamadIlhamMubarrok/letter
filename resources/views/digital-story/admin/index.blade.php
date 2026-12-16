@@ -229,6 +229,51 @@
         }"
         class="space-y-6"
     >
+        @if(session('new_intake_url'))
+            <div class="p-4 rounded-2xl bg-primary/20 border border-primary/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+                <div class="space-y-1 text-xs">
+                    <p class="font-mono font-bold text-accent flex items-center gap-1.5">
+                        <i class="fa-solid fa-link"></i>
+                        <span>Link Isi Data Customer Siap Dikirim</span>
+                    </p>
+                    <p class="font-mono text-cream break-all">{{ session('new_intake_url') }}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    @if(session('new_intake_wa_url'))
+                        <a href="{{ session('new_intake_wa_url') }}" target="_blank" class="touch-target px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-cream text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span>Kirim via WA</span>
+                        </a>
+                    @endif
+                </div>
+            </div>
+        @endif
+
+        @if(($erpPendingCount ?? 0) > 0)
+            <div class="p-4 rounded-2xl bg-brand-amber/15 border border-brand-amber/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-amber/20 border border-brand-amber/40 flex items-center justify-center text-brand-amber shrink-0">
+                        <i class="fa-solid fa-bell animate-pulse"></i>
+                    </div>
+                    <div class="space-y-0.5">
+                        <p class="text-sm font-heading font-bold text-cream">
+                            {{ $erpPendingCount }} Request Surat Online Baru dari BucketFlow ERP
+                        </p>
+                        <p class="text-xs text-neutral-300">
+                            Pesanan buket + surat online atau surat online saja menunggu diproses menjadi draf atau link isi data customer.
+                        </p>
+                    </div>
+                </div>
+                <a
+                    href="{{ route('admin.erp-requests.index') }}"
+                    class="touch-target px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-cream text-xs font-semibold font-mono flex items-center justify-center gap-1.5 shrink-0 transition shadow-md"
+                >
+                    <i class="fa-solid fa-inbox"></i>
+                    <span>Buka Antrian ERP</span>
+                </a>
+            </div>
+        @endif
+
         <!-- 1. WELCOME BANNER & DATE (BucketFlow Standard) -->
         <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-dark via-night-surface to-night-surface border border-primary/40 p-5 sm:p-7 shadow-2xl">
             <div class="absolute -right-8 -top-8 w-44 h-44 rounded-full bg-primary/25 blur-3xl pointer-events-none"></div>

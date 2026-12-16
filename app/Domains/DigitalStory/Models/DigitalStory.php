@@ -31,6 +31,7 @@ class DigitalStory extends Model
      */
     protected $fillable = [
         'order_code',
+        'tracking_code',
         'customer_phone',
         'fulfillment_status',
         'template_key',
