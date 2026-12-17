@@ -36,11 +36,16 @@
             <p class="text-xs text-neutral-400 mt-1">Sistem kendali pesanan surat cinta buket & undangan nikah</p>
         </div>
 
+        @if (session('error'))
+            <x-ui.alert type="error" class="mb-5 relative z-10">
+                <p class="font-semibold">{{ session('error') }}</p>
+            </x-ui.alert>
+        @endif
+
         @if ($errors->any())
-            <div class="mb-5 p-3.5 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
-                <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+            <x-ui.alert type="error" class="mb-5 relative z-10">
                 <p class="font-semibold">{{ $errors->first() }}</p>
-            </div>
+            </x-ui.alert>
         @endif
 
         <form action="{{ route('admin.login.submit') }}" method="POST" class="space-y-4 relative z-10">

@@ -46,10 +46,9 @@
         </div>
 
         @if(session('error'))
-            <div class="p-4 rounded-2xl bg-brand-danger/15 border border-brand-danger/40 text-cream text-xs flex items-start gap-2.5">
-                <i class="fa-solid fa-triangle-exclamation text-brand-danger mt-0.5"></i>
+            <x-ui.alert type="error" class="rounded-2xl">
                 <span>{{ session('error') }}</span>
-            </div>
+            </x-ui.alert>
         @endif
 
         @if(!$erpAvailable && $erpError)

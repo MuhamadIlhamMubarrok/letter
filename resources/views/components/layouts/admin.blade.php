@@ -773,75 +773,30 @@
 
             <!-- FLASH NOTIFICATION TOAST -->
             @if(session('success'))
-            <div
-                x-data="{ show: true }"
-                x-show="show"
-                x-init="setTimeout(() => show = false, 4500)"
-                x-transition:enter="transition duration-400 ease-spring transform will-change-transform"
-                x-transition:enter-start="opacity-0 -translate-y-4 scale-95"
-                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                x-transition:leave="transition duration-300 ease-spring-in transform will-change-transform"
-                x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-                x-transition:leave-end="opacity-0 -translate-y-4 scale-95"
-                class="mx-4 sm:mx-6 mt-4 p-4 rounded-xl bg-primary/30 border border-secondary/40 text-cream flex items-center justify-between shadow-xl shadow-black/40 backdrop-blur-md"
-            >
-                <div class="flex items-center space-x-3">
-                    <i class="fa-solid fa-circle-check text-accent text-lg"></i>
-                    <p class="text-xs sm:text-sm font-medium">{{ session('success') }}</p>
-                </div>
-                <button @click="show = false" class="text-accent hover:text-white p-1">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
+                <x-ui.alert type="success" class="mx-4 sm:mx-6 mt-4">
+                    <p class="font-medium">{{ session('success') }}</p>
+                </x-ui.alert>
             @endif
 
             @if(session('error'))
-            <div
-                x-data="{ show: true }"
-                x-show="show"
-                x-init="setTimeout(() => show = false, 5000)"
-                x-transition:enter="transition duration-400 ease-spring transform will-change-transform"
-                x-transition:enter-start="opacity-0 -translate-y-4 scale-95"
-                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                x-transition:leave="transition duration-300 ease-spring-in transform will-change-transform"
-                x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-                x-transition:leave-end="opacity-0 -translate-y-4 scale-95"
-                class="mx-4 sm:mx-6 mt-4 p-4 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-300 flex items-center justify-between shadow-xl shadow-rose-950/30 backdrop-blur-md"
-            >
-                <div class="flex items-center space-x-3">
-                    <i class="fa-solid fa-triangle-exclamation text-rose-400 text-lg"></i>
-                    <p class="text-xs sm:text-sm font-medium">{{ session('error') }}</p>
-                </div>
-                <button @click="show = false" class="text-rose-400 hover:text-white p-1">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
+                <x-ui.alert type="error" class="mx-4 sm:mx-6 mt-4">
+                    <p class="font-medium">{{ session('error') }}</p>
+                </x-ui.alert>
             @endif
 
             @if($errors->any())
-            <div
-                x-data="{ show: true }"
-                x-show="show"
-                class="mx-4 sm:mx-6 mt-4 p-4 rounded-xl bg-rose-950/85 border border-rose-500/50 text-rose-200 flex items-start justify-between gap-3 shadow-xl shadow-rose-950/40 backdrop-blur-md"
-                role="alert"
-            >
-                <div class="flex items-start space-x-3">
-                    <i class="fa-solid fa-circle-exclamation text-rose-400 text-lg mt-0.5 shrink-0"></i>
+                <x-ui.alert type="error" class="mx-4 sm:mx-6 mt-4">
                     <div class="space-y-1.5">
-                        <p class="text-xs sm:text-sm font-bold text-rose-100">
+                        <p class="font-bold text-cream">
                             Data belum dapat disimpan. Periksa kembali isian berikut:
                         </p>
-                        <ul class="list-disc list-inside space-y-0.5 text-xs text-rose-200/95">
+                        <ul class="list-disc list-inside space-y-0.5 text-xs text-cream/90">
                             @foreach($errors->all() as $err)
                                 <li>{{ $err }}</li>
                             @endforeach
                         </ul>
                     </div>
-                </div>
-                <button type="button" @click="show = false" class="text-rose-400 hover:text-white p-1 shrink-0 cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
+                </x-ui.alert>
             @endif
 
             <!-- PRIMARY BODY CONTENT (Safe bottom padding pb-28 on mobile prevents bottom dock overlap) -->
